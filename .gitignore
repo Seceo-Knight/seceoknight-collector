@@ -1,0 +1,4 @@
+# Built packages are published as GitHub Releases, never committed
+*.rpm
+*.deb
+packages/

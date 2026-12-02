@@ -1,0 +1,12 @@
+module_version: 0.1
+
+var:
+  - name: paths
+    default:
+      - /opt/seceoknight/logs/archives/archives.json
+  - name: index_prefix
+    default: seceoknight-archives-4.x-
+
+input: config/archives.yml
+
+ingest_pipeline: ingest/pipeline.json

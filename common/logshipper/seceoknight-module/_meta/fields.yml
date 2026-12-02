@@ -1,0 +1,9 @@
+- key: seceoknight
+  title: "seceoknight"
+  description: >
+    seceoknight Module
+  fields:
+    - name: seceoknight
+      type: group
+      description: >
+      fields:

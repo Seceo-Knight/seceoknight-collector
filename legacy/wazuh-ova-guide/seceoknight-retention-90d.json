@@ -1,0 +1,34 @@
+{
+  "policy": {
+    "description": "Auto delete Seceoknight indices older than 90 days",
+    "default_state": "hot",
+    "states": [
+      {
+        "name": "hot",
+        "actions": [],
+        "transitions": [
+          {
+            "state_name": "delete",
+            "conditions": {
+              "min_index_age": "90d"
+            }
+          }
+        ]
+      },
+      {
+        "name": "delete",
+        "actions": [
+          {
+            "delete": {}
+          }
+        ]
+      }
+    ],
+    "ism_template": [
+      {
+        "index_patterns": ["wazuh-alerts-4.x-*"],
+        "priority": 100
+      }
+    ]
+  }
+}
