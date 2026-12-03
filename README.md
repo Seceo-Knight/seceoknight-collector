@@ -51,21 +51,21 @@ At the end it prints the `.env` lines for the SIEM. Deploy the SIEM on its Ubunt
 ## Mode 2: all-in-one (Ubuntu)
 
 Collector and SeceoKnight SIEM UI on one Ubuntu 22.04 or 24.04 machine.
-Recommended: 16 GB RAM, 8 vCPU, 200 GB disk.
+Recommended: 16 GB RAM, 8 vCPU, 200 GB disk. Full steps: [docs/INSTALL-GUIDE.md](docs/INSTALL-GUIDE.md).
 
-On the Ubuntu VM, as root:
+On the Ubuntu VM, as root (`sudo -i` from the admin user, for example `skadmin`):
 
 ```
-PKG_DIR=/root/seceoknight-pkgs SIEM_DIR=/root/SeceoKnightSIEM bash allinone/setup-allinone-ubuntu.sh
+PKG_DIR=/root/seceoknight-pkgs SIEM_PKG=/tmp/seceoknight-protected-XXXX.tar.gz \
+  bash allinone/setup-allinone-ubuntu.sh
 ```
 
 - `PKG_DIR` contains `seceoknight-manager_*.deb` and `seceoknight-indexer_*.deb`
-- `SIEM_DIR` is the folder with the SIEM `deploy.sh` (leave it out to install only the collector part)
+- `SIEM_PKG` is the SIEM package downloaded with `get-seceoknight.sh` (leave it out to install only the collector)
 
-Part 1 installs the collector automatically (the indexer gets a third of the RAM, the rest is for the
-manager and the SIEM). Part 2 runs the SIEM `deploy.sh` and shows which answers to give
-(127.0.0.1 for both servers, the `seceoknight` API user). Afterwards it writes the SeceoKnight index
-names into the SIEM `backend/.env` and restarts the SIEM.
+Part 1 installs the collector automatically and is safe to run again.
+Part 2 unpacks the SIEM into `/opt/seceoknight-siem` (never `/opt/seceoknight`, that is the manager),
+runs its `deploy.sh` as the admin user, then writes the SeceoKnight index names into its `backend/.env`.
 
 The firewall only opens 22 (SSH), 80 and 443 (SIEM) and 1514, 1515 (agents).
 The indexer (9200) and manager API (55000) are reachable only from inside the machine.

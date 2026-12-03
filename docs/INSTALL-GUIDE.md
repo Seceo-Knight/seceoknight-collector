@@ -8,16 +8,17 @@ Follow the part for the mode you are installing.
 | All-in-one (standard) | 1: collector + SIEM UI | Ubuntu Server 24.04 | Part A |
 | Separate (large clients) | 2: collector, SIEM UI | Amazon Linux 2023 + Ubuntu | Part B |
 
-Status of this guide: Part A is being tested now. Part B follows after Part A.
+Status of this guide: Part A was tested on 2026-12-03 (Ubuntu 24.04, Hyper-V). Part B follows.
 
 ---
 
 ## What you need before you start
 
 - A GitHub token that can read these private repos:
-  `Seceo-Knight/seceoknight-collector`, `Seceo-Knight/seceoknight-manager`, `Seceo-Knight/seceoknight-indexer`
+  `Seceo-Knight/seceoknight-collector`, `Seceo-Knight/seceoknight-manager`, `Seceo-Knight/seceoknight-indexer`,
+  `Seceo-Knight/seceoknight-releases` (the SIEM packages)
   (GitHub > Settings > Developer settings > Fine-grained tokens, permission "Contents: Read")
-- The SeceoKnight SIEM release for the client (protected release tarball) and its license file
+- The client's SeceoKnight SIEM license file (can also be added after installation)
 - The client's details: IP address for the VM, retention period, admin e-mail, Ollama / AI engine address if used
 
 ---
@@ -62,7 +63,7 @@ df -h / | tail -1
 
 The size shown should be close to the disk size you chose in A1.
 
-### A4. Download SeceoKnight
+### A4. Download the collector and its packages
 
 ```
 apt install -y gh git
@@ -77,29 +78,28 @@ gh repo clone Seceo-Knight/seceoknight-collector /root/seceoknight-collector
 mkdir -p /root/seceoknight-pkgs
 gh release download v4.14.7-1 --repo Seceo-Knight/seceoknight-manager --pattern '*amd64*.deb' --dir /root/seceoknight-pkgs
 gh release download v4.14.7-1 --repo Seceo-Knight/seceoknight-indexer --pattern '*amd64*.deb' --dir /root/seceoknight-pkgs
+unset GH_TOKEN
 ls -lh /root/seceoknight-pkgs
 ```
 
-Expected: two files, `seceoknight-manager_..._amd64_....deb` (about 630 MB)
+Expected: `seceoknight-manager_..._amd64_....deb` (about 630 MB)
 and `seceoknight-indexer_..._amd64_....deb` (about 830 MB).
 
-Remove the token from the machine:
+### A5. Download the SIEM package
+
+Run this from `/tmp` (not inside the collector folder):
 
 ```
-unset GH_TOKEN
+cd /tmp
+read -rsp "GitHub download token: " SK_GH_TOKEN && echo && export SK_GH_TOKEN && \
+curl -fsSL -H "Authorization: Bearer $SK_GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+  https://api.github.com/repos/Seceo-Knight/seceoknight-releases/contents/get-seceoknight.sh -o get-seceoknight.sh && \
+chmod +x get-seceoknight.sh && ./get-seceoknight.sh; unset SK_GH_TOKEN
 ```
 
-### A5. Copy the SIEM release to the machine
-
-Copy the client's SIEM release tarball to the VM (for example with WinSCP) into `/root`, then:
-
-```
-mkdir -p /root/SeceoKnightSIEM
-tar -xzf /root/seceoknight-protected-*.tar.gz -C /root/SeceoKnightSIEM --strip-components=1
-ls /root/SeceoKnightSIEM/deploy.sh
-```
-
-(Not tested yet: the folder layout inside the tarball. Adjust `--strip-components` if `deploy.sh` is one level deeper.)
+Expected: `Fingerprint checked: OK` and `Saved: /tmp/seceoknight-protected-....tar.gz`.
+Do NOT follow the "Next" lines it prints (they use `/opt/seceoknight`, which on a collector is the manager's folder).
+The setup in A6 unpacks the SIEM into `/opt/seceoknight-siem` instead.
 
 ### A6. Run the all-in-one setup
 
@@ -108,20 +108,28 @@ Optional settings, put in front of the command:
 - `RETENTION_DAYS=90` delete alerts older than 90 days (default 0 = keep everything)
 - `NODE_NAME=sec-collector` host name
 - `TIMEZONE=Asia/Kolkata`
+- `SIEM_USER=skadmin` the user that runs the SIEM installer (default: the user you logged in with)
 
 ```
 cd /root/seceoknight-collector
-PKG_DIR=/root/seceoknight-pkgs SIEM_DIR=/root/SeceoKnightSIEM bash allinone/setup-allinone-ubuntu.sh
+PKG_DIR=/root/seceoknight-pkgs SIEM_PKG=$(ls /tmp/seceoknight-protected-*.tar.gz | tail -1) \
+  bash allinone/setup-allinone-ubuntu.sh 2>&1 | tee /root/setup-allinone.log
 ```
 
-Part 1 (collector) runs by itself, about 10 to 15 minutes. At the end it shows:
+Keep the SSH window open until it finishes.
+
+**Part 1 (collector)** runs by itself, about 10 to 15 minutes. At "Checking everything" it shows:
 
 - `seceoknight-indexer active`, `seceoknight-manager active`, `filebeat active`
-- the indexer cluster `seceoknight-cluster`, status `green` or `yellow`
-- the API title `SeceoKnight API REST`
-- the first `seceoknight-alerts-4.x-...` index
+- indexer `seceoknight-cluster`, status `green`
+- API title `SeceoKnight API REST`
+- an index `seceoknight-alerts-4.x-<date>` with a few hundred alerts (the collector watching itself)
 
-Part 2 (SIEM) then shows the answers to give and starts the SIEM installer. Answer:
+If Part 1 stops with an ERROR, fix the cause and run the same command again: it reuses the
+certificates and skips what is already done.
+
+**Part 2 (SIEM)** unpacks the SIEM into `/opt/seceoknight-siem`, shows the answers below, waits for Enter,
+then runs the SIEM `deploy.sh` as the admin user:
 
 | Question | Answer |
 |---|---|
@@ -130,17 +138,42 @@ Part 2 (SIEM) then shows the answers to give and starts the SIEM installer. Answ
 | Indexer user / password | `admin` / `admin` (until changed in A8) |
 | Manager API server IP | `127.0.0.1` |
 | Manager API port | `55000` |
-| Manager API user | `seceoknight` (type it, the default shown is old) |
+| Manager API user | `seceoknight` (type it, the default shown is the old name) |
 | Manager API password | `seceoknight` (until changed in A8) |
+| License file | Enter, add it later |
 | Everything else | as for this client |
+
+Afterwards the script writes the SeceoKnight index names into `/opt/seceoknight-siem/backend/.env`
+and restarts the SIEM.
 
 ### A7. Check
 
 ```
 seceoknight status
+sudo systemctl status seceoknight --no-pager | head -3
 ```
 
-Open `https://<VM IP>` in a browser and log in to the SIEM with the admin user created in A6.
+Open `https://<VM IP>` in a browser and log in with the admin user created in A6.
+The dashboard shows the collector's own alerts straight away.
+
+If the SIEM shows no alerts, check these lines in `/opt/seceoknight-siem/backend/.env`,
+then `sudo systemctl restart seceoknight`:
+
+```
+SECEOKNIGHT_INDEX=seceoknight-alerts-*
+SECEOKNIGHT_VULN_INDEX=seceoknight-states-vulnerabilities-*
+SECEOKNIGHT_INVENTORY_PREFIX=seceoknight-states-inventory-
+```
+
+### A7b. Install the client license
+
+Send the Server ID shown at the end of the SIEM installer to SeceoKnight, then:
+
+```
+cd /opt/seceoknight-siem
+./seceoknight-license.sh install /tmp/<client>-<date>.key
+./seceoknight-license.sh status
+```
 
 ### A8. Change the default passwords (every client)
 
@@ -183,6 +216,17 @@ Planned for every client installation:
 6. Signed EULA with every client
 
 ---
+
+## Folders and ports on an all-in-one machine
+
+| Part | Folder | Service | Ports |
+|---|---|---|---|
+| Manager | `/opt/seceoknight` | `seceoknight-manager` | 1514, 1515 (agents), 55000 (API, local only) |
+| Indexer | `/etc/seceoknight-indexer`, `/usr/share/seceoknight-indexer`, `/var/lib/seceoknight-indexer` | `seceoknight-indexer` | 9200 (local only) |
+| Log shipper | `/etc/filebeat` | `filebeat` (SeceoKnight Log Shipper) | none |
+| SIEM console | `/opt/seceoknight-siem`, website in `/var/www/seceoknight` | `seceoknight`, `nginx` | 80, 443, backend 5001 (local only) |
+| SIEM license | `/etc/seceoknight/license.key` | | |
+| Certificates | `/root/seceoknight-certs` | | |
 
 ## Default values
 
