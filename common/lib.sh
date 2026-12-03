@@ -51,7 +51,7 @@ sk_pkg_install() {
 sk_find_package() {
     # sk_find_package <manager|indexer>  -> prints the package file path
     local ext="${OS_FAMILY}"
-    ls "${PKG_DIR}"/seceoknight-"$1"_*."${ext}" 2>/dev/null | grep -v -e debuginfo -e '-min_' | head -1 || true
+    ls "${PKG_DIR}"/seceoknight-"$1"_*."${ext}" 2>/dev/null | grep -v -e debuginfo -e '-min_' | sort -V | tail -1 || true
 }
 
 # -----------------------------------------------------------------------------

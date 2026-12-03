@@ -8,7 +8,7 @@ Follow the part for the mode you are installing.
 | All-in-one (standard) | 1: collector + SIEM UI | Ubuntu Server 24.04 | Part A |
 | Separate (large clients) | 2: collector, SIEM UI | Amazon Linux 2023 + Ubuntu | Part B |
 
-Status of this guide: Part A was tested on 2026-12-03 (Ubuntu 24.04, Hyper-V). Part B follows.
+Status of this guide: Part A was tested step by step on 2026-12-03 (Ubuntu 24.04, Hyper-V). Part B follows.
 
 ---
 
@@ -62,10 +62,12 @@ df -h / | tail -1
 ```
 
 The size shown should be close to the disk size you chose in A1.
+If `lvextend` says "New size matches existing size", the disk is already fully used. That is fine, carry on.
 
 ### A4. Download the collector and its packages
 
 ```
+apt update
 apt install -y gh git
 read -s -p "Paste token and press Enter: " GH_TOKEN; export GH_TOKEN; echo
 gh auth status 2>&1 | head -2
@@ -76,7 +78,7 @@ Expected: `Logged in to github.com account Seceo-Knight`
 ```
 gh repo clone Seceo-Knight/seceoknight-collector /root/seceoknight-collector
 mkdir -p /root/seceoknight-pkgs
-gh release download v4.14.7-1 --repo Seceo-Knight/seceoknight-manager --pattern '*amd64*.deb' --dir /root/seceoknight-pkgs
+gh release download v4.14.7-2 --repo Seceo-Knight/seceoknight-manager --pattern '*amd64*.deb' --dir /root/seceoknight-pkgs
 gh release download v4.14.7-1 --repo Seceo-Knight/seceoknight-indexer --pattern '*amd64*.deb' --dir /root/seceoknight-pkgs
 unset GH_TOKEN
 ls -lh /root/seceoknight-pkgs
@@ -127,6 +129,8 @@ Keep the SSH window open until it finishes.
 
 If Part 1 stops with an ERROR, fix the cause and run the same command again: it reuses the
 certificates and skips what is already done.
+If Part 2 (the SIEM installer) stops, run the same command again. Part 1 is safe to repeat, and when the
+SIEM installer asks about "settings from another installation", answer `2` to keep what was already entered.
 
 **Part 2 (SIEM)** unpacks the SIEM into `/opt/seceoknight-siem`, shows the answers below, waits for Enter,
 then runs the SIEM `deploy.sh` as the admin user:
@@ -139,8 +143,9 @@ then runs the SIEM `deploy.sh` as the admin user:
 | Manager API server IP | `127.0.0.1` |
 | Manager API port | `55000` |
 | Manager API user | `seceoknight` (type it, the default shown is the old name) |
-| Manager API password | `seceoknight` (until changed in A8) |
+| Manager API password | `seceoknight` (type it, do NOT press Enter: Enter would use the indexer password) |
 | License file | Enter, add it later |
+| "Settings from another installation" | `1` on a new machine (only asked if old settings are found) |
 | Everything else | as for this client |
 
 Afterwards the script writes the SeceoKnight index names into `/opt/seceoknight-siem/backend/.env`

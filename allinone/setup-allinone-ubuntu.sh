@@ -96,9 +96,10 @@ The SIEM installer will now ask its questions. For this all-in-one machine answe
   Manager API server IP or name          : 127.0.0.1
   Manager API port                       : 55000
   Manager API user name                  : ${API_USER}      (type it, the default shown is the old name)
-  Manager API password                   : ${API_PASS}
+  Manager API password                   : ${API_PASS}      (type it, do NOT press Enter)
   Everything else (admin user, Ollama, VirusTotal, office hours): as for this client.
   License file                           : Enter to add it later
+  "Settings from another installation"   : 1 on a new machine, 2 if you are re-running this setup
 
 It may ask for the password of ${SIEM_USER} (for sudo).
 The SeceoKnight index names are written into backend/.env automatically afterwards.
