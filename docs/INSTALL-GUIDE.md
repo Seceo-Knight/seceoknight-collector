@@ -182,6 +182,26 @@ cd /opt/seceoknight-siem
 ./seceoknight-license.sh status
 ```
 
+### A7c. SeceoKnight AI (optional, if the client has the AI add-on)
+
+The AI runs on its own Ubuntu server. Full steps: README of `SeceoKnight/seceoknight-ai`. In short:
+
+1. AI server (as root), with the IP of this all-in-one machine:
+   ```
+   git clone https://github.com/SeceoKnight/seceoknight-ai.git ~/SeceoKnight_Intelligence
+   ALLOW_FROM=<all-in-one IP> bash ~/SeceoKnight_Intelligence/machine2-ai-engine/install.sh
+   ```
+   At the end it prints the API key and the lines for the SIEM.
+2. This all-in-one machine (as root), with the IP of the AI server and the API key:
+   ```
+   git clone https://github.com/SeceoKnight/seceoknight-ai.git ~/SeceoKnight_Intelligence
+   bash ~/SeceoKnight_Intelligence/machine1-wazuh/install-watcher.sh <AI server IP> <API key>
+   ```
+3. In `/opt/seceoknight-siem/backend/.env` set `AI_ENGINE_URL`, `AI_ENGINE_TOKEN` and `OLLAMA_URL`
+   (as printed in 1), then `sudo systemctl restart seceoknight`.
+
+Check: the SIEM tab **SeceoKnight AI** shows "AI engine online".
+
 ### A8. Change the default passwords (every client)
 
 (Steps follow after the test: indexer `admin`, manager API `seceoknight` and `seceoknight-ui`,
