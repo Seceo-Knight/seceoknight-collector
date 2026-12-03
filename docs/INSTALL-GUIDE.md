@@ -15,9 +15,10 @@ Status of this guide: Part A was tested step by step on 2026-12-03 (Ubuntu 24.04
 ## What you need before you start
 
 - A GitHub token that can read these private repos:
-  `Seceo-Knight/seceoknight-collector`, `Seceo-Knight/seceoknight-manager`, `Seceo-Knight/seceoknight-indexer`,
-  `Seceo-Knight/seceoknight-releases` (the SIEM packages)
-  (GitHub > Settings > Developer settings > Fine-grained tokens, permission "Contents: Read")
+  `SeceoKnight/seceoknight-collector`, `SeceoKnight/seceoknight-manager`, `SeceoKnight/seceoknight-indexer`,
+  `SeceoKnight/seceoknight-releases` (the SIEM packages)
+  (on the SeceoKnight GitHub account: Settings > Developer settings > Fine-grained tokens,
+  resource owner `SeceoKnight`, all repositories, permission "Contents: Read-only")
 - The client's SeceoKnight SIEM license file (can also be added after installation)
 - The client's details: IP address for the VM, retention period, admin e-mail, Ollama / AI engine address if used
 
@@ -73,13 +74,13 @@ read -s -p "Paste token and press Enter: " GH_TOKEN; export GH_TOKEN; echo
 gh auth status 2>&1 | head -2
 ```
 
-Expected: `Logged in to github.com account Seceo-Knight`
+Expected: `Logged in to github.com account SeceoKnight`
 
 ```
-gh repo clone Seceo-Knight/seceoknight-collector /root/seceoknight-collector
+gh repo clone SeceoKnight/seceoknight-collector /root/seceoknight-collector
 mkdir -p /root/seceoknight-pkgs
-gh release download v4.14.7-2 --repo Seceo-Knight/seceoknight-manager --pattern '*amd64*.deb' --dir /root/seceoknight-pkgs
-gh release download v4.14.7-1 --repo Seceo-Knight/seceoknight-indexer --pattern '*amd64*.deb' --dir /root/seceoknight-pkgs
+gh release download v4.14.7-2 --repo SeceoKnight/seceoknight-manager --pattern '*amd64*.deb' --dir /root/seceoknight-pkgs
+gh release download v4.14.7-1 --repo SeceoKnight/seceoknight-indexer --pattern '*amd64*.deb' --dir /root/seceoknight-pkgs
 unset GH_TOKEN
 ls -lh /root/seceoknight-pkgs
 ```
@@ -95,7 +96,7 @@ Run this from `/tmp` (not inside the collector folder):
 cd /tmp
 read -rsp "GitHub download token: " SK_GH_TOKEN && echo && export SK_GH_TOKEN && \
 curl -fsSL -H "Authorization: Bearer $SK_GH_TOKEN" -H "Accept: application/vnd.github.raw" \
-  https://api.github.com/repos/Seceo-Knight/seceoknight-releases/contents/get-seceoknight.sh -o get-seceoknight.sh && \
+  https://api.github.com/repos/SeceoKnight/seceoknight-releases/contents/get-seceoknight.sh -o get-seceoknight.sh && \
 chmod +x get-seceoknight.sh && ./get-seceoknight.sh; unset SK_GH_TOKEN
 ```
 
@@ -142,7 +143,7 @@ then runs the SIEM `deploy.sh` as the admin user:
 | Indexer user / password | `admin` / `admin` (until changed in A8) |
 | Manager API server IP | `127.0.0.1` |
 | Manager API port | `55000` |
-| Manager API user | `seceoknight` (type it, the default shown is the old name) |
+| Manager API user | `seceoknight` (the default; older SIEM packages show another name, then type it) |
 | Manager API password | `seceoknight` (type it, do NOT press Enter: Enter would use the indexer password) |
 | License file | Enter, add it later |
 | "Settings from another installation" | `1` on a new machine (only asked if old settings are found) |

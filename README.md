@@ -31,7 +31,7 @@ legacy/           old guide for the Wazuh-OVA based VHDX (existing clients only)
 ## Where the packages come from
 
 - `seceoknight-manager` and `seceoknight-indexer`: built from the private repos
-  Seceo-Knight/seceoknight-manager and Seceo-Knight/seceoknight-indexer, published as GitHub Releases.
+  SeceoKnight/seceoknight-manager and SeceoKnight/seceoknight-indexer, published as GitHub Releases.
   Copy them into `/root/seceoknight-pkgs` on the machine before running a setup script.
 - Log shipper: the official Elastic filebeat-oss 7.10.2, downloaded by the script.
   Our SeceoKnight settings for it are in `common/logshipper`.

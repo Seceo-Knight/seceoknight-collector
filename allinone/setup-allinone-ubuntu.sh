@@ -95,7 +95,7 @@ The SIEM installer will now ask its questions. For this all-in-one machine answe
   Indexer password                       : ${IDX_ADMIN_PASS}
   Manager API server IP or name          : 127.0.0.1
   Manager API port                       : 55000
-  Manager API user name                  : ${API_USER}      (type it, the default shown is the old name)
+  Manager API user name                  : ${API_USER}      (older SIEM packages show another default, then type it)
   Manager API password                   : ${API_PASS}      (type it, do NOT press Enter)
   Everything else (admin user, Ollama, VirusTotal, office hours): as for this client.
   License file                           : Enter to add it later
