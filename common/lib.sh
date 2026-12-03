@@ -102,6 +102,11 @@ sk_make_cert() {
 }
 
 sk_create_certificates() {
+    if [ -f "${CERT_DIR}/root-ca.pem" ] && [ -f "${CERT_DIR}/indexer.pem" ] && [ -f "${CERT_DIR}/admin.pem" ] && [ -f "${CERT_DIR}/filebeat.pem" ]; then
+        log "SeceoKnight certificates already exist, reusing them"
+        ls "${CERT_DIR}"
+        return 0
+    fi
     log "Creating SeceoKnight certificates"
     rm -rf "${CERT_DIR}" && mkdir -p "${CERT_DIR}"
     (
@@ -150,15 +155,27 @@ sk_install_indexer() {
     done
     echo
 
-    if [ -x "${IDX_HOME}/bin/indexer-security-init.sh" ]; then
+    if curl -sk -u "admin:${IDX_ADMIN_PASS}" https://127.0.0.1:9200 | grep -q '"cluster_name"'; then
+        echo "Indexer security is already set up"
+    elif [ -x "${IDX_HOME}/bin/indexer-security-init.sh" ]; then
         bash "${IDX_HOME}/bin/indexer-security-init.sh"
     else
         OPENSEARCH_CONF_DIR="${IDX_CONF}" JAVA_HOME="${IDX_HOME}/jdk" runuser seceoknight-indexer --shell=/bin/bash \
             --command="${IDX_HOME}/plugins/opensearch-security/tools/securityadmin.sh -cd ${IDX_CONF}/opensearch-security -cacert ${IDX_CONF}/certs/root-ca.pem -cert ${IDX_CONF}/certs/admin.pem -key ${IDX_CONF}/certs/admin-key.pem -h 127.0.0.1 -p 9200 -icl -nhnv"
     fi
 
-    curl -sk -u "admin:${IDX_ADMIN_PASS}" https://127.0.0.1:9200 | grep -E '"cluster_name"|"number"' \
-        || die "indexer is not answering with the admin user"
+    # The new users need a few seconds to become active after the security setup
+    echo -n "Checking the admin login"
+    local ok=no
+    for _ in $(seq 1 24); do
+        if curl -sk -u "admin:${IDX_ADMIN_PASS}" https://127.0.0.1:9200 | grep -q '"cluster_name"'; then
+            ok=yes; break
+        fi
+        echo -n "."; sleep 5
+    done
+    echo
+    [ "${ok}" = "yes" ] || die "indexer is not answering with the admin user"
+    curl -sk -u "admin:${IDX_ADMIN_PASS}" https://127.0.0.1:9200 | grep -E '"cluster_name"|"number"' || true
 }
 
 # -----------------------------------------------------------------------------
