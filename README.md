@@ -45,6 +45,28 @@ PKG_DIR=/root/seceoknight-pkgs bash separate/setup-collector-amazon.sh
 
 At the end it prints the `.env` lines for the SIEM. Deploy the SIEM on its Ubuntu VM with its own `deploy.sh`.
 
+## Mode 2: all-in-one (Ubuntu)
+
+Collector and SeceoKnight SIEM UI on one Ubuntu 22.04 or 24.04 machine.
+Recommended: 16 GB RAM, 8 vCPU, 200 GB disk.
+
+On the Ubuntu VM, as root:
+
+```
+PKG_DIR=/root/seceoknight-pkgs SIEM_DIR=/root/SeceoKnightSIEM bash allinone/setup-allinone-ubuntu.sh
+```
+
+- `PKG_DIR` contains `seceoknight-manager_*.deb` and `seceoknight-indexer_*.deb`
+- `SIEM_DIR` is the folder with the SIEM `deploy.sh` (leave it out to install only the collector part)
+
+Part 1 installs the collector automatically (the indexer gets a third of the RAM, the rest is for the
+manager and the SIEM). Part 2 runs the SIEM `deploy.sh` and shows which answers to give
+(127.0.0.1 for both servers, the `seceoknight` API user). Afterwards it writes the SeceoKnight index
+names into the SIEM `backend/.env` and restarts the SIEM.
+
+The firewall only opens 22 (SSH), 80 and 443 (SIEM) and 1514, 1515 (agents).
+The indexer (9200) and manager API (55000) are reachable only from inside the machine.
+
 ## Before exporting a VHDX
 
 ```
