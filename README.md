@@ -3,6 +3,8 @@
 Installs the complete SeceoKnight collector (manager, indexer, log shipper) with one script,
 fully connected and branded. Used in our lab to build the SeceoKnight VHDX images that clients import in Hyper-V.
 
+**Step-by-step installation guide: [docs/INSTALL-GUIDE.md](docs/INSTALL-GUIDE.md)**
+
 ## Two deployment modes
 
 | Mode | Machines | Script | Packages |
@@ -22,6 +24,7 @@ common/
 separate/         Mode 1 script (Amazon Linux)
 allinone/         Mode 2 script (Ubuntu)
 tools/            cleanup-before-export.sh (run last, before exporting a VHDX)
+docs/             INSTALL-GUIDE.md, step by step from an empty VM
 legacy/           old guide for the Wazuh-OVA based VHDX (existing clients only)
 ```
 
