@@ -173,7 +173,8 @@ SECEOKNIGHT_INVENTORY_PREFIX=seceoknight-states-inventory-
 
 ### A7b. Install the client license
 
-Send the Server ID shown at the end of the SIEM installer to SeceoKnight, then:
+Send the Server ID shown at the end of the SIEM installer to SeceoKnight, then, as the admin user
+(not root: type `exit` first if you are in `sudo -i`):
 
 ```
 cd /opt/seceoknight-siem
