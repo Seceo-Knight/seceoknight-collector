@@ -202,6 +202,17 @@ The AI runs on its own Ubuntu server. Full steps: README of `SeceoKnight/seceokn
 
 Check: the SIEM tab **SeceoKnight AI** shows "AI engine online".
 
+### A7d. Malware removal by file hash (optional)
+
+Detects known malware on Windows endpoints by MD5 hash and deletes it. On this machine, as root
+(the abuse.ch key is optional, see the add-on README):
+
+```
+bash /root/seceoknight-collector/addons/malware-response/install-malware-response.sh YOUR-ABUSECH-KEY
+```
+
+The Windows part (`remove-threat.exe` on each endpoint) and a safe test: `addons/malware-response/README.md`.
+
 ### A8. Change the default passwords (every client)
 
 (Steps follow after the test: indexer `admin`, manager API `seceoknight` and `seceoknight-ui`,
