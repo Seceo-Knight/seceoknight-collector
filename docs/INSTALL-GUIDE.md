@@ -231,6 +231,15 @@ Then add this in your firewall (FortiGate External Connector): `http://COLLECTOR
 
 FortiGate steps and the Windows agent settings for DLP and USB: `addons/threat-intel/README.md`.
 
+### A7f. Edge Defence rules (optional, if the client has Edge Defence)
+
+Edge Defence runs on the AI machine (see the Edge Defence repo `seceoknight-edge`). Its events come to this
+collector through the SeceoKnight agent on that machine. Add the rules for them here, as root:
+
+```
+bash /root/seceoknight-collector/addons/edge-defence/install-edge-defence-rules.sh
+```
+
 ### A8. Change the default passwords (every client)
 
 (Steps follow after the test: indexer `admin`, manager API `seceoknight` and `seceoknight-ui`,
