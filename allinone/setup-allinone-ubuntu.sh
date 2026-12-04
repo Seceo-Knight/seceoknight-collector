@@ -14,6 +14,7 @@
 # SIEM_PKG  the SIEM package downloaded with get-seceoknight.sh (leave it out to install only Part 1)
 # Optional: SIEM_DIR=/opt/seceoknight-siem   SIEM_USER=skadmin
 #           NODE_NAME=sec-collector  TIMEZONE=Asia/Kolkata  RETENTION_DAYS=0
+#           AGENT_REGISTRATION=open (default) | password | off
 #
 # Part 1 is safe to run again: it reuses certificates and skips what is already set up.
 # =============================================================================
@@ -57,7 +58,7 @@ sk_apply_retention
 sk_apply_branding "seceoknight nginx"
 
 # Firewall: the indexer and manager API are only used by the SIEM on this machine
-log "Firewall: open 22, 80, 443, 1514, 1515; indexer and manager API only from this machine"
+log "Firewall: open 22, 80, 443, 1514 (and 1515 if agent registration is on); indexer and manager API only from this machine"
 DEBIAN_FRONTEND=noninteractive apt-get install -y ufw >/dev/null
 ufw --force reset >/dev/null
 ufw default deny incoming >/dev/null
@@ -66,7 +67,7 @@ ufw allow 22/tcp   >/dev/null   # SSH
 ufw allow 80/tcp   >/dev/null   # SIEM web (redirects to HTTPS)
 ufw allow 443/tcp  >/dev/null   # SIEM web
 ufw allow 1514/tcp >/dev/null   # agents: events
-ufw allow 1515/tcp >/dev/null   # agents: enrollment
+[ "${AGENT_REGISTRATION}" != "off" ] && ufw allow 1515/tcp >/dev/null   # agents: self-registration
 ufw --force enable >/dev/null
 ufw status | sed -n '1,20p'
 

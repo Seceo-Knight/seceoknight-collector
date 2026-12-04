@@ -17,6 +17,9 @@ NODE_NAME="${NODE_NAME:-sec-collector}"
 TIMEZONE="${TIMEZONE:-Asia/Kolkata}"
 # Alert retention in days. 0 = keep everything (no policy). Set per client.
 RETENTION_DAYS="${RETENTION_DAYS:-0}"
+# Agent self-registration on port 1515: open (default: agents connect with only the collector IP),
+# password (agents need the registration password) or off (agents need a key from manage_agents)
+AGENT_REGISTRATION="${AGENT_REGISTRATION:-open}"
 # Share of RAM for the indexer: 2 = half (collector only), 3 = a third (all-in-one)
 INDEXER_RAM_SHARE="${INDEXER_RAM_SHARE:-2}"
 
@@ -188,10 +191,49 @@ sk_install_manager() {
     echo "admin"             | "${MGR_HOME}/bin/seceoknight-keystore" -f indexer -k username
     echo "${IDX_ADMIN_PASS}" | "${MGR_HOME}/bin/seceoknight-keystore" -f indexer -k password
 
+    sk_set_agent_registration
+
     systemctl daemon-reload
-    systemctl enable --now seceoknight-manager
+    systemctl enable seceoknight-manager
+    systemctl restart seceoknight-manager
     sleep 10
     echo "Programs running: $("${MGR_HOME}/bin/seceoknight-control" status | grep -c "is running" || true)"
+}
+
+# Agent self-registration (port 1515), set by AGENT_REGISTRATION:
+#   open      agents register themselves with only the collector IP (default)
+#   password  agents may register themselves with the registration password (printed, in etc/authd.pass)
+#   off       agents connect only with a key made on the collector with manage_agents
+sk_set_agent_registration() {
+    local conf="${MGR_HOME}/etc/ossec.conf" pass="${MGR_HOME}/etc/authd.pass" disabled use_password
+    case "${AGENT_REGISTRATION}" in
+        off)      disabled=yes; use_password=no ;;
+        password) disabled=no;  use_password=yes ;;
+        open)     disabled=no;  use_password=no ;;
+        *) die "AGENT_REGISTRATION must be off, password or open (not '${AGENT_REGISTRATION}')" ;;
+    esac
+    python3 - "${conf}" "${disabled}" "${use_password}" <<'PYEOF'
+import re, sys
+p, disabled, use_password = sys.argv[1:]
+s = open(p).read()
+m = re.search(r"<auth>.*?</auth>", s, re.S)
+if not m:
+    sys.exit("no <auth> section in " + p)
+block = re.sub(r"<disabled>\s*\w+\s*</disabled>", f"<disabled>{disabled}</disabled>", m.group(0), count=1)
+block = re.sub(r"<use_password>\s*\w+\s*</use_password>", f"<use_password>{use_password}</use_password>", block, count=1)
+open(p, "w").write(s[:m.start()] + block + s[m.end():])
+PYEOF
+    if [ "${AGENT_REGISTRATION}" = "password" ]; then
+        if [ ! -s "${pass}" ]; then
+            (umask 027; openssl rand -hex 12 > "${pass}")
+        fi
+        chown root:seceoknight "${pass}"; chmod 640 "${pass}"
+        echo "Agent registration: with password. Password: $(cat "${pass}")  (also in ${pass})"
+    elif [ "${AGENT_REGISTRATION}" = "off" ]; then
+        echo "Agent registration: off. Agents need a key: ${MGR_HOME}/bin/manage_agents (A = add, E = extract key)"
+    else
+        echo "Agent registration: open (agents connect with the collector IP, or with a key from manage_agents)"
+    fi
 }
 
 # -----------------------------------------------------------------------------
