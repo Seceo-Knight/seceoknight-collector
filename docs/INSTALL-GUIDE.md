@@ -213,6 +213,20 @@ bash /root/seceoknight-collector/addons/malware-response/install-malware-respons
 
 The Windows part (`remove-threat.exe` on each endpoint) and a safe test: `addons/malware-response/README.md`.
 
+### A7e. Threat intelligence: AbuseIPDB, brute force, DLP (optional)
+
+Alerts on malicious IPs (FortiGate, Sysmon, Office 365), FortiGate brute force, sensitive files and USB
+devices, and gives the FortiGate a block list. On this machine, as root (free key from
+https://www.abuseipdb.com/account/api; `--fortigate` is optional):
+
+```
+bash /root/seceoknight-collector/addons/threat-intel/install-threat-intel.sh --key YOUR-ABUSEIPDB-KEY --fortigate FORTIGATE_IP
+```
+
+Then add this in your firewall (FortiGate External Connector): `http://COLLECTOR_IP:8080/blocked_ips.txt`
+
+FortiGate steps and the Windows agent settings for DLP and USB: `addons/threat-intel/README.md`.
+
 ### A8. Change the default passwords (every client)
 
 (Steps follow after the test: indexer `admin`, manager API `seceoknight` and `seceoknight-ui`,
@@ -274,4 +288,4 @@ Planned for every client installation:
 | Manager API user | `seceoknight` / `seceoknight` | yes |
 | Alert retention | none (all kept) | yes |
 | Host name | `sec-collector` | optional |
-| Ports open to the network (all-in-one) | 22, 80, 443, 1514, 1515 | no |
+| Ports open to the network (all-in-one) | 22, 80, 443, 1514, 1515 (plus 514/udp and 8080 for the FortiGate only, with A7e) | no |

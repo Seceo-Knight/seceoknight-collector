@@ -23,7 +23,8 @@ common/
   branding/       SSH banner, login screen, boot image
 separate/         Mode 1 script (Amazon Linux)
 allinone/         Mode 2 script (Ubuntu)
-addons/           optional add-ons: malware-response (malware removal by file hash)
+addons/           optional add-ons: malware-response (malware removal by file hash),
+                  threat-intel (AbuseIPDB, FortiGate brute force, DLP and USB)
 tools/            cleanup-before-export.sh (run last, before exporting a VHDX)
 docs/             INSTALL-GUIDE.md, step by step from an empty VM
 legacy/           old guide for the Wazuh-OVA based VHDX (existing clients only)

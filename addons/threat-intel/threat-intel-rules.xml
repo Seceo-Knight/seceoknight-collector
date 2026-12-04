@@ -1,0 +1,106 @@
+<!--
+  SeceoKnight Threat Intelligence rules (addons/threat-intel).
+  Installed as etc/rules/seceoknight-threat-intel.xml and replaced on every install. Do not edit there.
+  IDs: 100200-100201 brute force, 100500-100504 DLP, 100950 and 101103-101106 AbuseIPDB, 111000 USB.
+-->
+
+<!-- ===================== AbuseIPDB: known malicious IPs ===================== -->
+<group name="fortigate,abuseipdb,threat_intel,">
+  <rule id="101103" level="12">
+    <options>alert_by_email</options>
+    <if_group>fortigate</if_group>
+    <list field="dstip" lookup="address_match_key">etc/lists/abuseipdb_blacklist</list>
+    <description>Threat Intelligence Match: FortiGate detected outbound traffic to $(dstip), flagged as malicious in the SeceoKnight threat intelligence feed. $(msg)</description>
+  </rule>
+
+  <rule id="101104" level="12">
+    <options>alert_by_email</options>
+    <if_group>fortigate</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/abuseipdb_blacklist</list>
+    <description>Threat Intelligence Match: FortiGate detected inbound traffic from $(srcip), flagged as malicious in the SeceoKnight threat intelligence feed. $(msg)</description>
+  </rule>
+
+  <rule id="100950" level="15">
+    <if_sid>101104</if_sid>
+    <match>action="accept"|action=accept</match>
+    <description>CRITICAL: Blacklisted IP $(srcip) from $(srccountry) reached firewall service $(service) and was allowed (action=accept). Possible scanning or brute force.</description>
+  </rule>
+</group>
+
+<group name="windows,sysmon,abuseipdb,threat_intel,">
+  <rule id="101105" level="12">
+    <options>alert_by_email</options>
+    <if_group>sysmon_event3</if_group>
+    <list field="win.eventdata.destinationIp" lookup="address_match_key">etc/lists/abuseipdb_blacklist</list>
+    <description>Sysmon E3: Connection to malicious IP $(win.eventdata.destinationIp):$(win.eventdata.destinationPort) User=$(win.eventdata.user) Process=$(win.eventdata.image)</description>
+  </rule>
+</group>
+
+<group name="office365,abuseipdb,threat_intel,">
+  <rule id="101106" level="12">
+    <options>alert_by_email</options>
+    <if_group>office365</if_group>
+    <list field="office365.ClientIP" lookup="address_match_key">etc/lists/abuseipdb_blacklist</list>
+    <description>Office365: Sign-in activity for $(office365.UserId) from malicious IP $(office365.ClientIP)</description>
+  </rule>
+</group>
+
+<!-- ===================== FortiGate brute force ===================== -->
+<group name="fortigate,bruteforce,">
+  <rule id="100200" level="12" frequency="3" timeframe="120">
+    <if_matched_sid>81606</if_matched_sid>
+    <same_srcip />
+    <description>FortiGate: Brute force from single IP $(srcip)</description>
+    <group>brute_force,fortigate,</group>
+  </rule>
+
+  <rule id="100201" level="10" frequency="30" timeframe="60">
+    <if_matched_sid>81606</if_matched_sid>
+    <description>FortiGate: Distributed login attack, 30 or more failures in 60 seconds</description>
+    <group>brute_force,fortigate,distributed,</group>
+  </rule>
+</group>
+
+<!-- ===================== USB devices (Windows) ===================== -->
+<group name="windows-usb-detect,dlp,">
+  <rule id="111000" level="12">
+    <if_sid>60227</if_sid>
+    <field name="win.system.eventID">^6416$</field>
+    <match>USBSTOR\\Disk</match>
+    <options>no_full_log</options>
+    <description>Windows: USB storage device $(win.eventdata.deviceDescription) was connected to $(win.system.computer)</description>
+  </rule>
+</group>
+
+<!-- ===================== DLP: sensitive files and executables ===================== -->
+<group name="fim,dlp,">
+  <rule id="100500" level="12">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i)salary|confidential|client_data|finance|secret|payroll|invoice</field>
+    <description>[DLP] Sensitive file ADDED: $(file)</description>
+  </rule>
+
+  <rule id="100501" level="12">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">(?i)salary|confidential|client_data|finance|secret|payroll|invoice</field>
+    <description>[DLP] Sensitive file MODIFIED: $(file)</description>
+  </rule>
+
+  <rule id="100502" level="12">
+    <if_sid>553</if_sid>
+    <field name="file" type="pcre2">(?i)salary|confidential|client_data|finance|secret|payroll|invoice</field>
+    <description>[DLP][HIGH] Sensitive file DELETED: $(file)</description>
+  </rule>
+
+  <rule id="100503" level="13">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i)\\(downloads|desktop|documents)\\.*\.exe$</field>
+    <description>Executable file added in user folder: $(file)</description>
+  </rule>
+
+  <rule id="100504" level="12">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i)\\(downloads|desktop|documents)\\.*\.(bat|cmd|ps1|vbs|js|jar|msi|scr)$</field>
+    <description>Script or installer added in user folder: $(file)</description>
+  </rule>
+</group>
