@@ -15,7 +15,12 @@ AbuseIPDB (daily 05:15) → collector list abuseipdb_blacklist → rules → ale
 
 ## 1. Collector (as root)
 
-Get a free API key at https://www.abuseipdb.com/account/api, then:
+**Get the AbuseIPDB key** (free, once):
+1. Go to https://www.abuseipdb.com and log in (or sign up, it is free).
+2. Click your account name at the top right, then **API**.
+3. Click **Create Key**, name it `SeceoKnight`, and copy the key.
+
+Then, with your key:
 
 ```
 bash /root/seceoknight-collector/addons/threat-intel/install-threat-intel.sh --key YOUR-ABUSEIPDB-KEY --fortigate FORTIGATE_IP

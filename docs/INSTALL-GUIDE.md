@@ -216,8 +216,12 @@ The Windows part (`remove-threat.exe` on each endpoint) and a safe test: `addons
 ### A7e. Threat intelligence: AbuseIPDB, brute force, DLP (optional)
 
 Alerts on malicious IPs (FortiGate, Sysmon, Office 365), FortiGate brute force, sensitive files and USB
-devices, and gives the FortiGate a block list. On this machine, as root (free key from
-https://www.abuseipdb.com/account/api; `--fortigate` is optional):
+devices, and gives the FortiGate a block list.
+
+Get the AbuseIPDB key (free, once): go to https://www.abuseipdb.com, log in (or sign up), click your
+account name at the top right, then **API**, then **Create Key**, and copy the key.
+
+On this machine, as root (`--fortigate` is optional):
 
 ```
 bash /root/seceoknight-collector/addons/threat-intel/install-threat-intel.sh --key YOUR-ABUSEIPDB-KEY --fortigate FORTIGATE_IP
