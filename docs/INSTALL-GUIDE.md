@@ -323,16 +323,48 @@ Later, for an add-on or an update, download the repo again as in step A4 (`gh re
 
 ---
 
-## Protection
+## Protection (why and how)
 
-Planned for every client installation:
+After deployment the machine sits on the client's own hardware, so the goal is: the client can use SeceoKnight
+in a browser, but no one can reach the Linux system to **copy our code**, **reset the admin password**,
+**add their own admin**, or **read the disk on another machine**. Here is each protection, what it stops, and how.
 
-1. Clients get a normal user only, no `sudo`, no access to SeceoKnight folders
-2. Root login disabled, SSH with your team's key only
-3. GRUB boot password
-4. Disk encryption sealed to the VM's virtual TPM
-5. SIEM, SOAR and AI only run with a valid SeceoKnight license
-6. Signed EULA with every client
+### The three passwords your team keeps (never give to the client)
+
+| Password | What it is | Why | Set when |
+|---|---|---|---|
+| **`skadmin` password** | the normal Linux login and `sudo` password | your team's way into the machine and to root (`sudo -i`) | you type it during Ubuntu install (A2) |
+| **GRUB boot password** | a separate password for the boot menu | stops someone editing boot options or entering recovery mode to get a root shell without the login password | the lockdown script asks for it (A9). Use a **different** password from `skadmin` |
+| **Disk encryption passphrase** | unlocks the encrypted disk | a stolen or copied disk is unreadable on any other machine | you set it during Ubuntu install (A2) |
+
+These three are different passwords on purpose: if one leaks, the others still protect the machine.
+
+### What stops what
+
+| Risk | What stops it | How |
+|---|---|---|
+| Client copies our code or data | No Linux login for the client, and the code folders are closed to everyone but the service account | A9: the client gets only the SIEM website login; if they insist on a Linux login, `add-client-user.sh` makes one with no access to `/opt/seceoknight*` |
+| Someone resets the admin password or gets a root shell offline | GRUB boot password + disk encryption | A9 sets the GRUB password; A2 encrypts the disk, so booting into recovery or editing boot options is blocked and the disk can't be read offline to reset the password |
+| Someone creates a new admin | Root account locked, only `skadmin` has `sudo`, and no recovery access (above) | A9 locks root and strips `sudo` from everyone except `skadmin` |
+| Someone guesses the password over the network | SSH key only + brute-force lockout | A9: once your team's SSH key is installed, password login over SSH is turned off, and 5 wrong tries block the source for an hour |
+| Stolen disk read on another computer | Disk encryption sealed to the VM's virtual TPM | A2: the disk unlocks only on this one machine (its TPM), and is unreadable anywhere else |
+| Client runs SeceoKnight without paying, or copies the product | Machine-bound license + signed EULA | SIEM, SOAR and AI only run with a valid SeceoKnight license made for this machine's Server ID; every client signs the EULA |
+
+### Your team's own access (from anywhere)
+
+Your team keeps full remote root access. Log in over SSH as `skadmin` (with your team's key), then `sudo -i` for
+root. Locking the root account does not stop this, it only blocks logging in *as* root directly. To reach the
+machine from outside the client's office, use a VPN into their network, or a firewall rule that allows SSH only
+from your team's IP.
+
+### How to apply it (order)
+
+1. **A2 (install time):** tick disk encryption and set its passphrase; create `skadmin` with a strong password.
+2. **A9 (after everything works):** run `lockdown.sh` for the GRUB password, locking root, restricting `sudo`
+   and brute-force protection. Turn on SSH key-only once your team's key is installed and tested.
+3. **A10:** run `cleanup-after-install.sh` to delete the install files.
+
+**Always take a VM snapshot before A9**, because a wrong GRUB password can stop a machine booting.
 
 ---
 
