@@ -281,6 +281,15 @@ What the client gets vs what your team keeps:
 
 The client never gets a Linux login. For anything at the system level, your team logs in over SSH.
 
+**If a client insists on a Linux login**, give them a limited one instead of your admin account. As root:
+
+```
+bash /root/seceoknight-collector/tools/add-client-user.sh client
+```
+
+It makes a normal user with no admin rights that cannot read the SeceoKnight code or data folders, and prints
+the username and password to hand over. On the AI machine use `bash /root/seceoknight-edge/scripts/add-client-user.sh`.
+
 ### A10. Remove the install files (last step, every client)
 
 When everything above is done and checked, delete what was downloaded for the install: the manager and
