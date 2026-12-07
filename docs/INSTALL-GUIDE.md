@@ -204,8 +204,13 @@ Check: the SIEM tab **SeceoKnight AI** shows "AI engine online".
 
 ### A7d. Malware removal by file hash (optional)
 
-Detects known malware on Windows endpoints by MD5 hash and deletes it. On this machine, as root
-(the abuse.ch key is optional, see the add-on README):
+Detects known malware on Windows endpoints by MD5 hash and deletes it.
+
+Get the abuse.ch key (free, once; optional): go to https://auth.abuse.ch, sign up with an email address,
+confirm the email and log in, then on your account page create or reveal the **Auth-Key** and copy it.
+Without a key, only your own hashes are used.
+
+On this machine, as root:
 
 ```
 bash /root/seceoknight-collector/addons/malware-response/install-malware-response.sh YOUR-ABUSECH-KEY
