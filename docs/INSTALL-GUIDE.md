@@ -42,11 +42,17 @@ Status of this guide: Part A was tested step by step on 2026-12-03 (Ubuntu 24.04
 
 Use the defaults, except:
 
-- Storage: use the entire disk. On the summary screen edit `ubuntu-lv` and set it to the maximum size.
+- Storage: **tick "Encrypt the LVM group with LUKS"** and set a strong passphrase (keep it safe, your team only).
+  This is the only way to stop a stolen disk being read on another machine, and it must be chosen here, it
+  cannot be added later. Then use the entire disk: on the summary screen edit `ubuntu-lv` and set it to the maximum size.
 - Username: `skadmin` (never use `seceoknight`, that name is reserved for the SeceoKnight service)
 - Server name: `sec-collector`
 - Tick "Install OpenSSH server"
 - No snaps
+
+On a Hyper-V Generation 2 VM, turn on the virtual TPM (VM Settings > Security > Enable Trusted Platform Module)
+before installing, so the encrypted disk can be set to unlock automatically on this one machine (sealed to its
+TPM) while staying unreadable on any other. Without a TPM, someone must type the passphrase at every boot.
 
 After the reboot, log in as `skadmin` and become root:
 
@@ -252,8 +258,28 @@ then the same passwords in the SIEM `backend/.env`.)
 
 ### A9. Lock down (every client)
 
-(Steps follow: client user without admin rights, GRUB password, SSH key only,
-disk encryption. See "Protection" below.)
+Harden the machine so the client can use the SIEM in a browser but cannot reach the Linux system to copy the
+code, reset the admin password, or add an admin. As root:
+
+```
+bash /root/seceoknight-collector/tools/lockdown.sh
+```
+
+It asks before each change (GRUB boot password, lock root, keep only `skadmin` as admin, SSH brute-force
+protection, and SSH key-only once your key is installed) and backs up every file it changes.
+**Test it on a VM snapshot first**, because a wrong GRUB password can stop a machine booting.
+
+Disk encryption is not done here: it is chosen when Ubuntu is installed (step A2).
+
+What the client gets vs what your team keeps:
+
+| Given to the client | Kept by your team only |
+|---|---|
+| The SIEM website login (Administrator user and password, in the SIEM UI) | The `skadmin` Linux account and its SSH key |
+| | The GRUB boot password |
+| | The disk encryption passphrase |
+
+The client never gets a Linux login. For anything at the system level, your team logs in over SSH.
 
 ### A10. Remove the install files (last step, every client)
 
