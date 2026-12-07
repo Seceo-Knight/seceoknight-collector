@@ -250,6 +250,20 @@ then the same passwords in the SIEM `backend/.env`.)
 (Steps follow: client user without admin rights, GRUB password, SSH key only,
 disk encryption. See "Protection" below.)
 
+### A10. Remove the install files (last step, every client)
+
+When everything above is done and checked, delete what was downloaded for the install: the manager and
+indexer packages, the SIEM package and the copy of this repo. The installed SeceoKnight software keeps running.
+As root:
+
+```
+bash /root/seceoknight-collector/tools/cleanup-after-install.sh
+```
+
+It lists what it will delete and asks first (type `yes`). Do the same on the AI machine
+(`bash /root/seceoknight-edge/scripts/cleanup-after-install.sh`).
+Later, for an add-on or an update, download the repo again as in step A4 (`gh repo clone ...`).
+
 ---
 
 ## Part B: Separate machines (collector on Amazon Linux)
