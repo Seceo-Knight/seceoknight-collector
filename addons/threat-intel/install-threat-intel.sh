@@ -185,6 +185,13 @@ start, end = "<!-- SeceoKnight threat-intel: Windows endpoints -->", "<!-- /Sece
 s = re.sub(r"\n?" + re.escape(start) + r".*?" + re.escape(end) + r"\n?", "\n", s, flags=re.S)
 dirs = ",".join(f"C:\\Users\\*\\{f}" for f in ("Desktop", "Downloads", "Documents")) + "," + \
        ",".join(f"C:\\Users\\*\\OneDrive*\\{f}" for f in ("Desktop", "Documents"))
+# only what the DLP rules look at: sensitive words in the name or folder, programs and scripts.
+# A Downloads folder full of code, photos or videos is then skipped (fast first scan, small database).
+# (the agent's pattern match may be case-sensitive, so lower, Capital and UPPER case are all listed)
+words = ["salary", "payroll", "invoice", "confidential", "finance", "secret", "client_data"]
+exts = ["exe", "msi", "bat", "cmd", "ps1", "vbs", "js", "jar", "scr"]
+restrict = "|".join(v for w in words for v in (w, w.capitalize(), w.upper())) + "|" + \
+           "|".join(f".{v}$" for e in exts for v in (e, e.upper()))
 sysmon = "" if "<location>Microsoft-Windows-Sysmon/Operational</location>" in s else """
   <localfile>
     <location>Microsoft-Windows-Sysmon/Operational</location>
@@ -193,7 +200,7 @@ sysmon = "" if "<location>Microsoft-Windows-Sysmon/Operational</location>" in s 
 block = f"""{start}
 <agent_config os="Windows">
   <syscheck>
-    <directories realtime="yes">{dirs}</directories>
+    <directories realtime="yes" recursion_level="6" restrict="{restrict}">{dirs}</directories>
     <ignore type="sregex">desktop.ini$|.tmp$|.crdownload$|.partial$</ignore>
   </syscheck>{sysmon}
 </agent_config>

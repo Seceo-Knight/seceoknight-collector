@@ -84,7 +84,10 @@ These rules only fire when the agent sends the matching events:
 - **DLP (100500 to 100504):** nothing to do by hand. The install script tells every Windows agent (central
   setting, shared `agent.conf`, group `default`) to watch the **Desktop, Downloads and Documents of every
   user** (`C:\Users\*\...`, also the OneDrive copies), whatever the user names are. The agents pick it up within
-  about 10 minutes. Check on a Windows PC: `findstr /i "Downloads" "C:\Program Files (x86)\ossec-agent\shared\agent.conf"`.
+  about 10 minutes. To keep the first scan fast and the database small, only the files the DLP rules look at
+  are tracked (sensitive words in the name or folder, programs and scripts), up to 6 folder levels deep. The
+  first scan after the agent picks it up takes a few minutes; alerts start when the agent's `ossec.log` says
+  `(6012): Real-time file integrity monitoring started`. Check on a Windows PC: `findstr /i "Downloads" "C:\Program Files (x86)\ossec-agent\shared\agent.conf"`.
 - **Sysmon (101105):** Sysmon must be installed on the PC. The agents are told to read its log by the same
   central setting.
 - **Office 365 (101106):** the collector's Office 365 module must be set up for the client's tenant.
