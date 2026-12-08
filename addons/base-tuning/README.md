@@ -14,10 +14,21 @@ sudo bash /root/seceoknight-collector/addons/base-tuning/install-base-tuning.sh
 | Rules **81606** (FortiGate login failed), **81626** (FortiGate admin login), **5712** and **5763** (SSH brute force) at level **12** | `seceoknight-levels.xml` | So the AI and the SOAR see them |
 | Agent version patch | manager API `utils.py` | SOAR / active response on agents that report `SeceoKnight v...` |
 
-**Why not edit the default rules?** Files in `/opt/seceoknight/ruleset/rules/` are replaced by every
-upgrade, so a level changed there is silently lost. The add-on writes an `overwrite="yes"` copy of each
-rule with the new level into its own file, which survives upgrades. More rules: run it with
-`RAISE_IDS="81606 81626 5712 5763 60204"`.
+**Change the level of any default rule.** Never edit the files in `/opt/seceoknight/ruleset/rules/`:
+every upgrade replaces them and the change is silently lost. Put the rule in a list instead; the add-on
+writes an `overwrite="yes"` copy with the new level into its own file, which survives upgrades.
+
+- **For every client:** add a line to `addons/base-tuning/levels.conf` in this repo, commit and push:
+
+  ```
+  60204 12    # Windows: multiple logon failures
+  ```
+
+- **For one client only:** on that collector, add the same kind of line to
+  `/opt/seceoknight/etc/seceoknight-levels.conf` (create the file). A rule in both lists gets this one.
+
+Then run the install command again. Find a rule's ID, file and current level:
+`grep -rn -A6 'id="60204"' /opt/seceoknight/ruleset/rules/`. Levels: 0 to 15, 12 and up count as critical.
 
 **After a manager upgrade** run it again: the version patch is in a file the upgrade replaces.
 

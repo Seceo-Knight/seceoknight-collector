@@ -253,7 +253,9 @@ bash /root/seceoknight-collector/addons/base-tuning/install-base-tuning.sh
 ```
 
 ✅ It ends with `Manager running with the SeceoKnight base tuning`. Details: `addons/base-tuning/README.md`.
-Run it again after a manager upgrade.
+Run it again after a manager upgrade. To give **any other default rule** a new level, never edit the
+ruleset files: add `<rule id> <level>` to `addons/base-tuning/levels.conf` (every client) or to
+`/opt/seceoknight/etc/seceoknight-levels.conf` (this client only) and run it again.
 
 ### A7e2. Firewall, router and switch logs (every client with network devices)
 

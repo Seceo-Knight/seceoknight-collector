@@ -5,8 +5,9 @@
 #
 # 1. SOAR ransomware rule 100650 (etc/rules/seceoknight_soar_rules.xml, the same file the SOAR forwarder uses)
 # 2. Tuning rules (etc/rules/seceoknight-tuning.xml): 100830 registry mtime-only noise, 100961 svchost false positive
-# 3. Higher levels (12) for rules the AI and the SOAR must see: 81606 (FortiGate login failed), 81626 (FortiGate admin login),
-#    5712 and 5763 (SSH brute force). Done as "overwrite" copies in etc/rules/seceoknight-levels.xml,
+# 3. New levels for default rules listed in addons/base-tuning/levels.conf (every client) and
+#    etc/seceoknight-levels.conf (this client only), e.g. 81606/81626 FortiGate logins and 5712/5763 SSH
+#    brute force at 12. Done as "overwrite" copies in etc/rules/seceoknight-levels.xml,
 #    never by editing the default ruleset, so an upgrade does not undo it.
 # 4. Agent version patch: the manager API also accepts agents that report "SeceoKnight v..."
 #    (needed for SOAR / active response on such agents). Backup kept as utils.py.bak-seceoknight.
@@ -19,9 +20,8 @@ warn() { echo -e "${YEL}[!]${NC} $1"; }
 die()  { echo -e "${RED}[✗] $1${NC}"; exit 1; }
 [[ $EUID -eq 0 ]] || die "Run it as root (sudo -i)"
 
-# rules whose level goes up to 12 (add more IDs here if needed)
-RAISE_IDS="${RAISE_IDS:-81606 81626 5712 5763}"
-RAISE_LEVEL="${RAISE_LEVEL:-12}"
+# rules with a new level: addons/base-tuning/levels.conf (every client) plus, if present,
+# etc/seceoknight-levels.conf on this machine (this client only). Format per line: <rule id> <level>
 
 if [[ -f /opt/seceoknight/etc/ossec.conf ]]; then
   DIR=/opt/seceoknight; OWNER=seceoknight; SVC=seceoknight-manager
@@ -31,6 +31,8 @@ else
   die "No SeceoKnight manager found (install the collector first)"
 fi
 RD=$DIR/etc/rules
+LOCAL_LEVELS=$DIR/etc/seceoknight-levels.conf
+PAIRS=$(cat "$HERE/levels.conf" "$LOCAL_LEVELS" 2>/dev/null | sed 's/#.*//' | awk 'NF>=2 && $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $2 <= 15 {print $1":"$2}' | tr '\n' ' ')
 SOAR=$RD/seceoknight_soar_rules.xml; TUNE=$RD/seceoknight-tuning.xml; LEVELS=$RD/seceoknight-levels.xml
 ok "Manager: $DIR ($SVC)"
 
@@ -56,9 +58,14 @@ install -m 0660 -o "$OWNER" -g "$OWNER" "$HERE/seceoknight-tuning-rules.xml" "$T
 ok "Rules: 100650 (ransomware, SOAR), 100830 (registry noise), 100961 (svchost false positive)"
 
 # ── 3. higher levels as overwrite copies of the default rules ────────────────
-python3 - "$DIR/ruleset/rules" "$LEVELS" "$RAISE_LEVEL" $RAISE_IDS <<'PY'
+python3 - "$DIR/ruleset/rules" "$LEVELS" $PAIRS <<'PY'
 import glob, re, sys
-src, out, level, ids = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
+src, out = sys.argv[1], sys.argv[2]
+wanted = {}
+for pair in sys.argv[3:]:
+    rid, lvl = pair.split(":")
+    wanted[rid] = lvl          # a later line (this client's file) wins
+ids = list(wanted)
 blocks, missing = [], []
 files = sorted(glob.glob(src + "/*.xml"))
 for rid in ids:
@@ -74,6 +81,7 @@ for rid in ids:
         missing.append(rid); continue
     rule, group, f = hit
     head = re.match(r"<rule\s[^>]*>", rule).group(0)
+    level = wanted[rid]
     new_head = re.sub(r'level="\d+"', f'level="{level}"', head)
     if "overwrite=" not in new_head:
         new_head = new_head[:-1] + ' overwrite="yes">'
@@ -82,12 +90,12 @@ for rid in ids:
 with open(out, "w") as fh:
     fh.write("<!-- SeceoKnight: default rules with a higher level (made by install-base-tuning.sh, do not edit by hand) -->\n\n")
     fh.write("\n".join(blocks))
-print("raised", " ".join(i for i in ids if i not in missing))
+print("levels set:", " ".join(f"{i}->{wanted[i]}" for i in ids if i not in missing))
 if missing:
     print("not found", " ".join(missing))
 PY
 chown "$OWNER:$OWNER" "$LEVELS"; chmod 660 "$LEVELS"
-ok "Rules $RAISE_IDS raised to level $RAISE_LEVEL (overwrite copies in $LEVELS)"
+ok "Rule levels set (list: addons/base-tuning/levels.conf${PAIRS:+, plus $LOCAL_LEVELS if present}); copies in $LEVELS"
 
 # check all rules with the manager before restarting
 ANALYSISD=$(ls "$DIR"/bin/*-analysisd 2>/dev/null | head -1 || true)
