@@ -15,6 +15,7 @@
 #    (needed for SOAR / active response on such agents). Backup kept as utils.py.bak-seceoknight.
 # Everything is checked by the manager before it restarts; if something is refused, the old files are put back.
 set -euo pipefail
+trap 'echo -e "\033[0;31m[✗] Stopped unexpectedly at line $LINENO (nothing after that was done). Send this line to SeceoKnight.\033[0m"' ERR
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GREEN='\033[0;32m'; RED='\033[0;31m'; YEL='\033[1;33m'; NC='\033[0m'
 ok()   { echo -e "${GREEN}[✓]${NC} $1"; }
@@ -34,7 +35,8 @@ else
 fi
 RD=$DIR/etc/rules
 LOCAL_LEVELS=$DIR/etc/seceoknight-levels.conf
-PAIRS=$(cat "$HERE/levels.conf" "$LOCAL_LEVELS" 2>/dev/null | sed 's/#.*//' | awk 'NF>=2 && $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $2 <= 15 {print $1":"$2}' | tr '\n' ' ')
+LEVEL_FILES=("$HERE/levels.conf"); [[ -f "$LOCAL_LEVELS" ]] && LEVEL_FILES+=("$LOCAL_LEVELS")
+PAIRS=$(cat "${LEVEL_FILES[@]}" 2>/dev/null | sed 's/#.*//' | awk 'NF>=2 && $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $2 <= 15 {print $1":"$2}' | tr '\n' ' ' || true)
 SOAR=$RD/seceoknight_soar_rules.xml; TUNE=$RD/seceoknight-tuning.xml; LEVELS=$RD/seceoknight-levels.xml; SYSMON=$RD/seceoknight-sysmon.xml
 ACONF=$DIR/etc/shared/default/agent.conf
 ok "Manager: $DIR ($SVC)"
