@@ -5,6 +5,11 @@ fully connected and branded. Used in our lab to build the SeceoKnight VHDX image
 
 **Step-by-step installation guide: [docs/INSTALL-GUIDE.md](docs/INSTALL-GUIDE.md)**
 
+After the install, on **every client**: base tuning (guide step **A7f**,
+`addons/base-tuning/install-base-tuning.sh`) and, if the client has a firewall, router or switch,
+their logs (step **A7g**, `tools/add-syslog-device.sh --detect`). To change the level of a default
+rule, add a line to `addons/base-tuning/levels.conf`; never edit the default ruleset.
+
 ## Two deployment modes
 
 | Mode | Machines | Script | Packages |
@@ -23,7 +28,9 @@ common/
   branding/       SSH banner, login screen, boot image
 separate/         Mode 1 script (Amazon Linux)
 allinone/         Mode 2 script (Ubuntu)
-addons/           optional add-ons: malware-response (malware removal by file hash),
+addons/           base-tuning (EVERY client: SOAR rule, noise and false-positive rules,
+                    rule levels from base-tuning/levels.conf), and optional add-ons:
+                  malware-response (malware removal by file hash),
                   threat-intel (AbuseIPDB, FortiGate brute force, DLP and USB),
                   edge-defence (rules for the Edge Defence events)
 tools/            add-syslog-device.sh (let firewalls, routers, switches send logs; any IPs)
