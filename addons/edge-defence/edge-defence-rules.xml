@@ -3,42 +3,42 @@
   Events come from the Edge Defence server (on the AI machine), file
   /var/log/seceoknight-edge/events.json, sent by the SeceoKnight agent there.
   Installed as etc/rules/seceoknight-edge-defence.xml and replaced on every install. Do not edit there.
-  IDs 100600 to 100629.
+  IDs 100800 to 100829.
 -->
 
 <!-- ===================== Events from the PCs ===================== -->
 <group name="edge_defence,web_filter,">
-  <rule id="100600" level="3">
+  <rule id="100800" level="3">
     <decoded_as>json</decoded_as>
     <field name="seceoknight_edge.kind">^event$</field>
     <description>Edge Defence: $(seceoknight_edge.event_type) on $(seceoknight_edge.endpoint_hostname) for $(seceoknight_edge.host)</description>
   </rule>
 
-  <rule id="100601" level="5">
-    <if_sid>100600</if_sid>
+  <rule id="100801" level="5">
+    <if_sid>100800</if_sid>
     <field name="seceoknight_edge.blocked">^true$</field>
     <description>Edge Defence: $(seceoknight_edge.endpoint_hostname) was blocked from opening $(seceoknight_edge.host) (rule: $(seceoknight_edge.block_type))</description>
     <group>web_block,</group>
   </rule>
 
-  <rule id="100602" level="12">
-    <if_sid>100600</if_sid>
+  <rule id="100802" level="12">
+    <if_sid>100800</if_sid>
     <field name="seceoknight_edge.event_type">^ai_phishing$</field>
     <description>Edge Defence: AI phishing site $(seceoknight_edge.host) stopped on $(seceoknight_edge.endpoint_hostname) (score $(seceoknight_edge.ai_score))</description>
     <mitre><id>T1566</id></mitre>
     <group>phishing,</group>
   </rule>
 
-  <rule id="100603" level="12">
-    <if_sid>100600</if_sid>
+  <rule id="100803" level="12">
+    <if_sid>100800</if_sid>
     <field name="seceoknight_edge.event_type">^ai_malware$</field>
     <description>Edge Defence: AI malware detected in a download on $(seceoknight_edge.endpoint_hostname) ($(seceoknight_edge.host))</description>
     <mitre><id>T1204</id></mitre>
     <group>malware,</group>
   </rule>
 
-  <rule id="100604" level="12">
-    <if_sid>100600</if_sid>
+  <rule id="100804" level="12">
+    <if_sid>100800</if_sid>
     <field name="seceoknight_edge.event_type">^web_attack</field>
     <description>Edge Defence: $(seceoknight_edge.attack_type) attack blocked from $(seceoknight_edge.endpoint_hostname) to $(seceoknight_edge.host)</description>
     <mitre><id>T1190</id></mitre>
@@ -48,36 +48,36 @@
 
 <!-- ===================== Edge Defence alerts (server side) ===================== -->
 <group name="edge_defence,">
-  <rule id="100610" level="5">
+  <rule id="100810" level="5">
     <decoded_as>json</decoded_as>
     <field name="seceoknight_edge.kind">^alert$</field>
     <description>Edge Defence: $(seceoknight_edge.message)</description>
   </rule>
 
   <!-- filter settings changed on a PC (put back by the agent): someone tried to switch protection off -->
-  <rule id="100612" level="12">
-    <if_sid>100610</if_sid>
+  <rule id="100812" level="12">
+    <if_sid>100810</if_sid>
     <field name="seceoknight_edge.alert_type">^proxy_tampered$</field>
     <description>Edge Defence tampering on $(seceoknight_edge.hostname): $(seceoknight_edge.message)</description>
     <mitre><id>T1562.001</id></mitre>
     <group>tampering,</group>
   </rule>
 
-  <rule id="100613" level="7">
-    <if_sid>100610</if_sid>
+  <rule id="100813" level="7">
+    <if_sid>100810</if_sid>
     <field name="seceoknight_edge.alert_type">^agent_disconnect$</field>
     <description>Edge Defence: $(seceoknight_edge.message)</description>
   </rule>
 
-  <!-- already alerted by 100602 from the PC event -->
-  <rule id="100614" level="3">
-    <if_sid>100610</if_sid>
+  <!-- already alerted by 100802 from the PC event -->
+  <rule id="100814" level="3">
+    <if_sid>100810</if_sid>
     <field name="seceoknight_edge.alert_type">^ai_phishing_blocked$</field>
     <description>Edge Defence: $(seceoknight_edge.message)</description>
   </rule>
 
-  <rule id="100611" level="10">
-    <if_sid>100610</if_sid>
+  <rule id="100811" level="10">
+    <if_sid>100810</if_sid>
     <field name="seceoknight_edge.severity">^high$|^critical$</field>
     <description>Edge Defence (high): $(seceoknight_edge.message)</description>
   </rule>

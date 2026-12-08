@@ -24,7 +24,7 @@ fi
 CONF=$DIR/etc/ossec.conf; RULES=$DIR/etc/rules/seceoknight-edge-defence.xml; LOCAL=$DIR/etc/rules/local_rules.xml
 ok "Manager: $DIR ($SVC)"
 
-for id in 100600 100601 100602 100603 100604 100610 100611 100612 100613 100614; do
+for id in 100800 100801 100802 100803 100804 100810 100811 100812 100813 100814; do
   grep -q "id=\"$id\"" "$LOCAL" 2>/dev/null && die "Rule $id is already in $LOCAL. Remove it there, then run this again."
 done
 

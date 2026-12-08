@@ -6,13 +6,13 @@ turn them into alerts in the SIEM (and for the AI analysis):
 
 | Rule | Level | When |
 |---|---|---|
-| 100601 | 5 | A PC was blocked from a site (block rule) |
-| 100602 | 12 | The AI stopped a phishing site |
-| 100603 | 12 | The AI found malware in a download |
-| 100604 | 12 | A web attack (XSS, SQL injection) was blocked |
-| 100612 | 12 | The filter settings on a PC were changed (tampering) |
-| 100613 | 7 | A PC stopped reporting |
-| 100611 | 10 | Any other high Edge Defence alert |
+| 100801 | 5 | A PC was blocked from a site (block rule) |
+| 100802 | 12 | The AI stopped a phishing site |
+| 100803 | 12 | The AI found malware in a download |
+| 100804 | 12 | A web attack (XSS, SQL injection) was blocked |
+| 100812 | 12 | The filter settings on a PC were changed (tampering) |
+| 100813 | 7 | A PC stopped reporting |
+| 100811 | 10 | Any other high Edge Defence alert |
 
 ## Install (on the collector, as root)
 
