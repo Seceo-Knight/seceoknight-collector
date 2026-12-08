@@ -129,6 +129,13 @@ PY
 chown "$OWNER:$OWNER" "$LEVELS"; chmod 660 "$LEVELS"
 ok "Rule levels set (list: addons/base-tuning/levels.conf${PAIRS:+, plus $LOCAL_LEVELS if present}); copies in $LEVELS"
 
+# owner and permissions of every rule, decoder and list file (files made by hand as root are fixed too)
+for d in "$RD" "$DIR/etc/decoders" "$DIR/etc/lists" "$DIR/etc/shared/default"; do
+  [[ -d "$d" ]] || continue
+  find "$d" -maxdepth 1 -type f ! -name '*.bak*' ! -name '*.before-*' -exec chown "$OWNER:$OWNER" {} + -exec chmod 660 {} + 2>/dev/null || true
+done
+ok "Permissions: rule, decoder, list and agent.conf files owned by $OWNER, mode 660"
+
 # check all rules with the manager before restarting
 ANALYSISD=$(ls "$DIR"/bin/*-analysisd 2>/dev/null | head -1 || true)
 if [[ -n "$ANALYSISD" ]] && ! "$ANALYSISD" -t >/tmp/sk-base-tuning-check.log 2>&1; then

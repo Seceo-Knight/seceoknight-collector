@@ -15,6 +15,7 @@ sudo bash /root/seceoknight-collector/addons/base-tuning/install-base-tuning.sh
 | Rule **255000** PowerShell started (Sysmon event 1), level 12 | `seceoknight-sysmon.xml` | See PowerShell use on every PC |
 | Every Windows agent sends the **Sysmon** and **Defender** logs | `/opt/seceoknight/etc/shared/default/agent.conf` | Central setting, nothing to add on each PC |
 | Rules **81606** (FortiGate login failed), **81626** (FortiGate admin login), **5712** and **5763** (SSH brute force) at level **12** | `seceoknight-levels.xml` | So the AI and the SOAR see them |
+| Owner `seceoknight` and mode 660 for every file in `etc/rules`, `etc/decoders`, `etc/lists` and the shared `agent.conf` | | Files made by hand as root are fixed too |
 | Agent version patch | manager API `utils.py` | SOAR / active response on agents that report `SeceoKnight v...` |
 
 **Change the level of any default rule.** Never edit the files in `/opt/seceoknight/ruleset/rules/`:
