@@ -104,10 +104,30 @@ if fgt:
   </remote>
 """
     if mark in s:
-        s = re.sub(re.escape(mark) + r".*?</remote>\n", lambda m: block, s, count=1, flags=re.S)
+        # keep devices added later with tools/add-syslog-device.sh
+        m0 = re.search(re.escape(mark) + r".*?</remote>\n", s, flags=re.S)
+        keep = [ip for ip in re.findall(r"<allowed-ips>\s*([^<\s]+)\s*</allowed-ips>", m0.group(0)) if ip != fgt]
+        extra = "".join(f"    <allowed-ips>{ip}</allowed-ips>\n" for ip in keep)
+        blk = block.replace("  </remote>", extra + "  </remote>", 1) if extra else block
+        s = s[:m0.start()] + blk + s[m0.end():]
     else:
-        j = s.rindex("</ossec_config>")
-        s = s[:j] + "  " + block + "\n" + s[j:]
+        # a syslog receiver on UDP 514 made by hand or by tools/add-syslog-device.sh: add the FortiGate there
+        # (two receivers on the same port stop the manager)
+        other = None
+        for m1 in re.finditer(r"<remote>.*?</remote>", s, flags=re.S):
+            b1 = m1.group(0)
+            if "<connection>syslog</connection>" in b1 and (re.findall(r"<port>\s*(\d+)\s*</port>", b1) or ["514"])[0] == "514":
+                other = m1
+                break
+        if other:
+            b1 = other.group(0)
+            if f"<allowed-ips>{fgt}</allowed-ips>" not in b1:
+                k = b1.rindex("</remote>")
+                b1 = b1[:k].rstrip(" ") + f"    <allowed-ips>{fgt}</allowed-ips>\n  </remote>"
+                s = s[:other.start()] + b1 + s[other.end():]
+        else:
+            j = s.rindex("</ossec_config>")
+            s = s[:j] + "  " + block + "\n" + s[j:]
 open(p, "w").write(s)
 PY
 ok "ossec.conf: list registered${FGT:+, syslog from the FortiGate $FGT on UDP 514}"

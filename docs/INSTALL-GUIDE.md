@@ -242,6 +242,34 @@ Then add this in your firewall (FortiGate External Connector): `http://COLLECTOR
 
 FortiGate steps and the Windows agent settings for DLP and USB: `addons/threat-intel/README.md`.
 
+### A7e2. Firewall, router and switch logs (every client with network devices)
+
+Network devices send their logs as syslog (UDP 514). One command allows them, whatever their
+IPs: it adds them to the manager's syslog setting **and** opens UDP 514 in this machine's firewall
+for those devices only. Never edit `ossec.conf` by hand for this.
+
+1. On each device, set syslog to this machine's IP, UDP 514 (FortiGate: **Log & Report > Log
+   Settings > Send logs to syslog**, or `config log syslogd setting`).
+2. Find which devices are sending (listens 30 seconds):
+
+   ```
+   bash /root/seceoknight-collector/tools/add-syslog-device.sh --detect
+   ```
+
+   It lists each device's IP and prints the exact command to allow them all.
+3. Allow them (any number of IPs, or a range like `10.0.0.0/24`):
+
+   ```
+   bash /root/seceoknight-collector/tools/add-syslog-device.sh 192.168.1.1 192.168.1.2
+   ```
+
+   ✅ `Manager setting: ... may send syslog`, `Firewall (ufw): UDP 514 open for ... only`,
+   `Manager restarted and listening on UDP 514`.
+4. A new device later: run step 3 again with its IP. `--list` shows who is allowed now.
+
+Normal "allowed traffic" lines do not become alerts; denied traffic, logins, VPN, attacks and
+known-bad IPs do. Check: `grep -c '"fortigate' /opt/seceoknight/logs/alerts/alerts.json`.
+
 ### A7f. Edge Defence rules (optional, if the client has Edge Defence)
 
 Edge Defence runs on the AI machine (see the Edge Defence repo `seceoknight-edge`). Its events come to this
