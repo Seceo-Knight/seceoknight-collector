@@ -1,0 +1,118 @@
+#!/bin/bash
+# SeceoKnight base tuning for the collector. Run on every new client, safe to run again:
+#
+#   sudo bash addons/base-tuning/install-base-tuning.sh
+#
+# 1. SOAR ransomware rule 100650 (etc/rules/seceoknight_soar_rules.xml, the same file the SOAR forwarder uses)
+# 2. Tuning rules (etc/rules/seceoknight-tuning.xml): 100830 registry mtime-only noise, 100961 svchost false positive
+# 3. Higher levels (12) for rules the AI and the SOAR must see: 81626 (FortiGate admin login),
+#    5712 and 5763 (SSH brute force). Done as "overwrite" copies in etc/rules/seceoknight-levels.xml,
+#    never by editing the default ruleset, so an upgrade does not undo it.
+# 4. Agent version patch: the manager API also accepts agents that report "SeceoKnight v..."
+#    (needed for SOAR / active response on such agents). Backup kept as utils.py.bak-seceoknight.
+# Everything is checked by the manager before it restarts; if something is refused, the old files are put back.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GREEN='\033[0;32m'; RED='\033[0;31m'; YEL='\033[1;33m'; NC='\033[0m'
+ok()   { echo -e "${GREEN}[✓]${NC} $1"; }
+warn() { echo -e "${YEL}[!]${NC} $1"; }
+die()  { echo -e "${RED}[✗] $1${NC}"; exit 1; }
+[[ $EUID -eq 0 ]] || die "Run it as root (sudo -i)"
+
+# rules whose level goes up to 12 (add more IDs here if needed)
+RAISE_IDS="${RAISE_IDS:-81626 5712 5763}"
+RAISE_LEVEL="${RAISE_LEVEL:-12}"
+
+if [[ -f /opt/seceoknight/etc/ossec.conf ]]; then
+  DIR=/opt/seceoknight; OWNER=seceoknight; SVC=seceoknight-manager
+elif [[ -f /var/ossec/etc/ossec.conf ]]; then
+  DIR=/var/ossec; OWNER=wazuh; SVC=wazuh-manager
+else
+  die "No SeceoKnight manager found (install the collector first)"
+fi
+RD=$DIR/etc/rules
+SOAR=$RD/seceoknight_soar_rules.xml; TUNE=$RD/seceoknight-tuning.xml; LEVELS=$RD/seceoknight-levels.xml
+ok "Manager: $DIR ($SVC)"
+
+STAMP=$(date +%Y%m%d-%H%M%S)
+BK=/root/seceoknight-base-tuning-backup-$STAMP; mkdir -p "$BK"
+for f in "$SOAR" "$TUNE" "$LEVELS"; do [[ -f "$f" ]] && cp -a "$f" "$BK/" || true; done
+restore() {
+  for f in "$SOAR" "$TUNE" "$LEVELS"; do
+    if [[ -f "$BK/$(basename "$f")" ]]; then cp -a "$BK/$(basename "$f")" "$f"; else rm -f "$f"; fi
+  done
+  systemctl restart "$SVC" || true
+}
+
+# a rule ID may exist only once: our IDs must not be in the client's other rule files
+for id in 100650 100830 100961; do
+  other=$(grep -l "id=\"$id\"" "$RD"/*.xml 2>/dev/null | grep -v -e "$SOAR" -e "$TUNE" -e "$LEVELS" || true)
+  [[ -z "$other" ]] || die "Rule $id is already in $other (an old hand-made copy?). Remove it there, then run this again."
+done
+
+# ── 1 + 2. SOAR rule and tuning rules ─────────────────────────────────────────
+install -m 0660 -o "$OWNER" -g "$OWNER" "$HERE/seceoknight_soar_rules.xml" "$SOAR"
+install -m 0660 -o "$OWNER" -g "$OWNER" "$HERE/seceoknight-tuning-rules.xml" "$TUNE"
+ok "Rules: 100650 (ransomware, SOAR), 100830 (registry noise), 100961 (svchost false positive)"
+
+# ── 3. higher levels as overwrite copies of the default rules ────────────────
+python3 - "$DIR/ruleset/rules" "$LEVELS" "$RAISE_LEVEL" $RAISE_IDS <<'PY'
+import glob, re, sys
+src, out, level, ids = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
+blocks, missing = [], []
+files = sorted(glob.glob(src + "/*.xml"))
+for rid in ids:
+    hit = None
+    for f in files:
+        s = open(f, errors="replace").read()
+        m = re.search(r'<rule\s+id="%s"[^>]*>.*?</rule>' % re.escape(rid), s, flags=re.S)
+        if m:
+            groups = re.findall(r'<group\s+name="([^"]*)"', s[:m.start()])
+            hit = (m.group(0), groups[-1] if groups else "local,", f)
+            break
+    if not hit:
+        missing.append(rid); continue
+    rule, group, f = hit
+    head = re.match(r"<rule\s[^>]*>", rule).group(0)
+    new_head = re.sub(r'level="\d+"', f'level="{level}"', head)
+    if "overwrite=" not in new_head:
+        new_head = new_head[:-1] + ' overwrite="yes">'
+    rule = new_head + rule[len(head):]
+    blocks.append(f'<!-- rule {rid} from {f.split("/")[-1]}, level raised to {level} -->\n<group name="{group}">\n  {rule}\n</group>\n')
+with open(out, "w") as fh:
+    fh.write("<!-- SeceoKnight: default rules with a higher level (made by install-base-tuning.sh, do not edit by hand) -->\n\n")
+    fh.write("\n".join(blocks))
+print("raised", " ".join(i for i in ids if i not in missing))
+if missing:
+    print("not found", " ".join(missing))
+PY
+chown "$OWNER:$OWNER" "$LEVELS"; chmod 660 "$LEVELS"
+ok "Rules $RAISE_IDS raised to level $RAISE_LEVEL (overwrite copies in $LEVELS)"
+
+# check all rules with the manager before restarting
+ANALYSISD=$(ls "$DIR"/bin/*-analysisd 2>/dev/null | head -1 || true)
+if [[ -n "$ANALYSISD" ]] && ! "$ANALYSISD" -t >/tmp/sk-base-tuning-check.log 2>&1; then
+  tail -5 /tmp/sk-base-tuning-check.log
+  restore; die "The manager did not accept the rules. The old files are back."
+fi
+ok "Rules checked by the manager"
+
+# ── 4. agent version patch (API accepts "SeceoKnight v..." agents) ───────────
+UTILS=$(ls "$DIR"/framework/python/lib/python3*/site-packages/*/core/utils.py 2>/dev/null | head -1 || true)
+if [[ -z "$UTILS" ]]; then
+  warn "Manager API utils.py not found: version patch skipped"
+elif grep -q 'SeceoKnight )' "$UTILS"; then
+  ok "Agent version patch already in place"
+elif grep -q 'pattern = r"(?:Wazuh )?v?(' "$UTILS"; then
+  [[ -f "$UTILS.bak-seceoknight" ]] || cp -p "$UTILS" "$UTILS.bak-seceoknight"
+  sed -i 's/pattern = r"(?:Wazuh )?v?(/pattern = r"(?:Wazuh |SeceoKnight )?v?(/' "$UTILS"
+  ok "Agent version patch applied (backup: $UTILS.bak-seceoknight)"
+else
+  ok "Agent version check needs no patch on this manager"
+fi
+
+systemctl restart "$SVC" || { restore; die "The manager did not start. The old files are back."; }
+sleep 10
+systemctl is-active --quiet "$SVC" || { restore; die "The manager is not running. The old files are back."; }
+ok "Manager running with the SeceoKnight base tuning"
+echo "Backup of the previous files: $BK"

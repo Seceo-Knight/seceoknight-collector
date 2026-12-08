@@ -1,0 +1,19 @@
+<!--
+  SeceoKnight SOAR detection rules for the SeceoKnight (SIEM) server.
+  Copy to /var/ossec/etc/rules/seceoknight_soar_rules.xml and restart the manager.
+  Rule IDs 100650-100699 are reserved for the SOAR.
+-->
+<group name="seceoknight_soar,ransomware,">
+
+  <!-- Backups or recovery being deleted: what almost every ransomware does before encrypting.
+       Needs Sysmon (event 1, process creation) on the Windows endpoints. -->
+  <rule id="100650" level="14">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(vssadmin(\.exe)?["\s]+(delete\s+shadows|resize\s+shadowstorage)|shadowcopy\s+delete|win32_shadowcopy.*(delete|remove)|bcdedit(\.exe)?.*recoveryenabled\s+no|wbadmin(\.exe)?["\s]+delete\s+(catalog|systemstatebackup|backup))</field>
+    <description>Ransomware behaviour: backups or recovery being deleted on $(win.system.computer)</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+</group>

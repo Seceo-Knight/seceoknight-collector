@@ -1,0 +1,25 @@
+<!--
+  SeceoKnight tuning rules: less noise, fewer false positives.
+  Installed by addons/base-tuning/install-base-tuning.sh as etc/rules/seceoknight-tuning.xml
+  IDs: 100830 (noise), 100961 (false positive). Never edit the default ruleset for this.
+-->
+
+<!-- Registry changes where only the modification time changed are noise (default rule 594) -->
+<group name="local,syscheck,">
+  <rule id="100830" level="1">
+    <if_sid>594</if_sid>
+    <match>Changed attributes: mtime</match>
+    <description>Registry mtime-only change downgraded from Rule 594</description>
+  </rule>
+</group>
+
+<!-- svchost.exe started as a normal Windows service: not suspicious (Sysmon 61618 false positive) -->
+<group name="local,sysmon,">
+  <rule id="100961" level="0">
+    <if_sid>61618</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^c:\\{1,2}windows\\{1,2}system32\\{1,2}svchost\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)svchost\.exe\S*\s+-k\s+\w+</field>
+    <field name="win.eventdata.user" type="pcre2">(?i)^nt authority\\{1,2}(system|local service|network service)$</field>
+    <description>svchost.exe started as a normal Windows service (parent missing in the Sysmon event): not suspicious</description>
+  </rule>
+</group>

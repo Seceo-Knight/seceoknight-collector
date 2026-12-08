@@ -242,6 +242,19 @@ Then add this in your firewall (FortiGate External Connector): `http://COLLECTOR
 
 FortiGate steps and the Windows agent settings for DLP and USB: `addons/threat-intel/README.md`.
 
+### A7d2. Base tuning (every client)
+
+SOAR ransomware rule, less noise, fewer false positives, and the brute-force and FortiGate admin
+login rules raised to level 12 so the AI and the SOAR see them. Never by editing the default rules
+(an upgrade would undo it). As root:
+
+```
+bash /root/seceoknight-collector/addons/base-tuning/install-base-tuning.sh
+```
+
+✅ It ends with `Manager running with the SeceoKnight base tuning`. Details: `addons/base-tuning/README.md`.
+Run it again after a manager upgrade.
+
 ### A7e2. Firewall, router and switch logs (every client with network devices)
 
 Network devices send their logs as syslog (UDP 514). One command allows them, whatever their
