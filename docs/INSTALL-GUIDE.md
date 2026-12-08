@@ -242,7 +242,7 @@ Then add this in your firewall (FortiGate External Connector): `http://COLLECTOR
 
 FortiGate steps and the Windows agent settings for DLP and USB: `addons/threat-intel/README.md`.
 
-### A7d2. Base tuning (every client)
+### A7f. Base tuning (every client)
 
 SOAR ransomware rule, less noise, fewer false positives, and the brute-force and FortiGate admin
 login rules raised to level 12 so the AI and the SOAR see them. Never by editing the default rules
@@ -257,7 +257,7 @@ Run it again after a manager upgrade. To give **any other default rule** a new l
 ruleset files: add `<rule id> <level>` to `addons/base-tuning/levels.conf` (every client) or to
 `/opt/seceoknight/etc/seceoknight-levels.conf` (this client only) and run it again.
 
-### A7e2. Firewall, router and switch logs (every client with network devices)
+### A7g. Firewall, router and switch logs (every client with network devices)
 
 Network devices send their logs as syslog (UDP 514). One command allows them, whatever their
 IPs: it adds them to the manager's syslog setting **and** opens UDP 514 in this machine's firewall
@@ -285,7 +285,7 @@ for those devices only. Never edit `ossec.conf` by hand for this.
 Normal "allowed traffic" lines do not become alerts; denied traffic, logins, VPN, attacks and
 known-bad IPs do. Check: `grep -c '"fortigate' /opt/seceoknight/logs/alerts/alerts.json`.
 
-### A7f. Edge Defence rules (optional, if the client has Edge Defence)
+### A7h. Edge Defence rules (optional, if the client has Edge Defence)
 
 Edge Defence runs on the AI machine (see the Edge Defence repo `seceoknight-edge`). Its events come to this
 collector through the SeceoKnight agent on that machine. Add the rules for them here, as root:
