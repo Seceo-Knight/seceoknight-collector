@@ -5,7 +5,7 @@
 #
 # 1. SOAR ransomware rule 100650 (etc/rules/seceoknight_soar_rules.xml, the same file the SOAR forwarder uses)
 # 2. Tuning rules (etc/rules/seceoknight-tuning.xml): 100830 registry mtime-only noise, 100961 svchost false positive
-# 3. Higher levels (12) for rules the AI and the SOAR must see: 81626 (FortiGate admin login),
+# 3. Higher levels (12) for rules the AI and the SOAR must see: 81606 (FortiGate login failed), 81626 (FortiGate admin login),
 #    5712 and 5763 (SSH brute force). Done as "overwrite" copies in etc/rules/seceoknight-levels.xml,
 #    never by editing the default ruleset, so an upgrade does not undo it.
 # 4. Agent version patch: the manager API also accepts agents that report "SeceoKnight v..."
@@ -20,7 +20,7 @@ die()  { echo -e "${RED}[✗] $1${NC}"; exit 1; }
 [[ $EUID -eq 0 ]] || die "Run it as root (sudo -i)"
 
 # rules whose level goes up to 12 (add more IDs here if needed)
-RAISE_IDS="${RAISE_IDS:-81626 5712 5763}"
+RAISE_IDS="${RAISE_IDS:-81606 81626 5712 5763}"
 RAISE_LEVEL="${RAISE_LEVEL:-12}"
 
 if [[ -f /opt/seceoknight/etc/ossec.conf ]]; then

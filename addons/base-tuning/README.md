@@ -11,13 +11,13 @@ sudo bash /root/seceoknight-collector/addons/base-tuning/install-base-tuning.sh
 | Rule **100650** ransomware (shadow copies deleted) | `seceoknight_soar_rules.xml` | SOAR ransomware playbook (same file the SOAR forwarder installs) |
 | Rule **100830** registry mtime-only change, level 1 | `seceoknight-tuning.xml` | Less noise from default rule 594 |
 | Rule **100961** svchost as a normal service, level 0 | `seceoknight-tuning.xml` | Sysmon false positive (rule 61618) |
-| Rules **81626** (FortiGate admin login), **5712** and **5763** (SSH brute force) at level **12** | `seceoknight-levels.xml` | So the AI and the SOAR see them |
+| Rules **81606** (FortiGate login failed), **81626** (FortiGate admin login), **5712** and **5763** (SSH brute force) at level **12** | `seceoknight-levels.xml` | So the AI and the SOAR see them |
 | Agent version patch | manager API `utils.py` | SOAR / active response on agents that report `SeceoKnight v...` |
 
 **Why not edit the default rules?** Files in `/opt/seceoknight/ruleset/rules/` are replaced by every
 upgrade, so a level changed there is silently lost. The add-on writes an `overwrite="yes"` copy of each
 rule with the new level into its own file, which survives upgrades. More rules: run it with
-`RAISE_IDS="81626 5712 5763 60204"`.
+`RAISE_IDS="81606 81626 5712 5763 60204"`.
 
 **After a manager upgrade** run it again: the version patch is in a file the upgrade replaces.
 
