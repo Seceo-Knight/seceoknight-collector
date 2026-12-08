@@ -81,12 +81,12 @@ These rules only fire when the agent sends the matching events:
 
 - **USB (111000):** turn on "Audit PNP Activity" (Group Policy: Advanced Audit Policy > Detailed Tracking),
   or on one PC: `auditpol /set /subcategory:"Plug and Play Events" /success:enable`
-- **DLP (100500 to 100504):** the agent must watch the folders with file integrity monitoring, for example in
-  the agent's `ossec.conf`, inside `<syscheck>`:
-  `<directories realtime="yes">C:\Users\*\Downloads,C:\Users\*\Desktop,C:\Users\*\Documents</directories>`
-- **Sysmon (101105):** Sysmon must be installed, and the agent must read
-  `Microsoft-Windows-Sysmon/Operational` (a `<localfile>` with `<location>Microsoft-Windows-Sysmon/Operational</location>`
-  and `<log_format>eventchannel</log_format>`).
+- **DLP (100500 to 100504):** nothing to do by hand. The install script tells every Windows agent (central
+  setting, shared `agent.conf`, group `default`) to watch the **Desktop, Downloads and Documents of every
+  user** (`C:\Users\*\...`, also the OneDrive copies), whatever the user names are. The agents pick it up within
+  about 10 minutes. Check on a Windows PC: `findstr /i "Downloads" "C:\Program Files (x86)\ossec-agent\shared\agent.conf"`.
+- **Sysmon (101105):** Sysmon must be installed on the PC. The agents are told to read its log by the same
+  central setting.
 - **Office 365 (101106):** the collector's Office 365 module must be set up for the client's tenant.
 
 ## Remove

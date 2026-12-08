@@ -169,6 +169,51 @@ if [[ -n "$FGT" ]]; then
   fi
 fi
 
+# ── 5b. Windows agents: watch every user's Desktop, Downloads and Documents (DLP rules), send the Sysmon log ──
+# One central setting (shared agent.conf, group "default"): every Windows agent picks it up within ~10 minutes,
+# whatever the user names are (C:\Users\* covers all of them). Safe to run again: the block is replaced.
+SHARED="$DIR/etc/shared/default"
+if [[ -d "$SHARED" ]]; then
+  ACONF="$SHARED/agent.conf"
+  [[ -f "$ACONF" ]] || { printf '<agent_config>\n</agent_config>\n' > "$ACONF"; chown "$OWNER:$OWNER" "$ACONF"; chmod 660 "$ACONF"; }
+  cp -a "$ACONF" "$ACONF.before-threat-intel-$STAMP"
+  python3 - "$ACONF" <<'PY2'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+start, end = "<!-- SeceoKnight threat-intel: Windows endpoints -->", "<!-- /SeceoKnight threat-intel: Windows endpoints -->"
+s = re.sub(r"\n?" + re.escape(start) + r".*?" + re.escape(end) + r"\n?", "\n", s, flags=re.S)
+dirs = ",".join(f"C:\\Users\\*\\{f}" for f in ("Desktop", "Downloads", "Documents")) + "," + \
+       ",".join(f"C:\\Users\\*\\OneDrive*\\{f}" for f in ("Desktop", "Documents"))
+sysmon = "" if "<location>Microsoft-Windows-Sysmon/Operational</location>" in s else """
+  <localfile>
+    <location>Microsoft-Windows-Sysmon/Operational</location>
+    <log_format>eventchannel</log_format>
+  </localfile>"""
+block = f"""{start}
+<agent_config os="Windows">
+  <syscheck>
+    <directories realtime="yes">{dirs}</directories>
+    <ignore type="sregex">desktop.ini$|.tmp$|.crdownload$|.partial$</ignore>
+  </syscheck>{sysmon}
+</agent_config>
+{end}
+"""
+s = s.rstrip("\n") + "\n\n" + block
+open(p, "w").write(s)
+PY2
+  VERIFY=$(ls "$DIR"/bin/*verify-agent-conf* 2>/dev/null | head -1 || true)
+  if [[ -n "$VERIFY" ]] && ! "$VERIFY" -f "$ACONF" >/tmp/sk-threat-intel-agentconf.log 2>&1; then
+    tail -3 /tmp/sk-threat-intel-agentconf.log
+    cp -a "$ACONF.before-threat-intel-$STAMP" "$ACONF"
+    warn "The Windows agent settings were not accepted, nothing changed there (see above)"
+  else
+    ok "Windows agents: Desktop, Downloads and Documents of every user watched (DLP), Sysmon log sent"
+  fi
+else
+  warn "No $SHARED folder: set the Windows agent folders by hand (README section 3)"
+fi
+
 # ── 6. update script and daily schedule ──
 install -m 0755 "$HERE/update-seceoknight-abuseipdb.sh" /usr/local/bin/update-seceoknight-abuseipdb.sh
 cat > /etc/cron.d/seceoknight-abuseipdb-update <<CRON
@@ -196,4 +241,4 @@ if [[ -n "$FGT" ]]; then
 else
   echo "FortiGate not set up. To add it later: run this again with --fortigate FORTIGATE_IP"
 fi
-echo "Windows DLP and USB alerts need agent settings too: see addons/threat-intel/README.md"
+echo "Windows: USB alerts need \"Audit PNP Activity\" on each PC, Sysmon alerts need Sysmon installed (README section 3)."
