@@ -4,7 +4,9 @@
 #   sudo bash addons/base-tuning/install-base-tuning.sh
 #
 # 1. SOAR ransomware rule 100650 (etc/rules/seceoknight_soar_rules.xml, the same file the SOAR forwarder uses)
-# 2. Tuning rules (etc/rules/seceoknight-tuning.xml): 100830 registry mtime-only noise, 100961 svchost false positive
+# 2. Tuning rules (etc/rules/seceoknight-tuning.xml): 100830 registry mtime-only noise, 100961 svchost false positive;
+#    Sysmon rule 255000 PowerShell started (etc/rules/seceoknight-sysmon.xml); every Windows agent is told
+#    (shared agent.conf) to send the Sysmon and Defender logs, nothing to set on each PC
 # 3. New levels for default rules listed in addons/base-tuning/levels.conf (every client) and
 #    etc/seceoknight-levels.conf (this client only), e.g. 81606/81626 FortiGate logins and 5712/5763 SSH
 #    brute force at 12. Done as "overwrite" copies in etc/rules/seceoknight-levels.xml,
@@ -33,29 +35,57 @@ fi
 RD=$DIR/etc/rules
 LOCAL_LEVELS=$DIR/etc/seceoknight-levels.conf
 PAIRS=$(cat "$HERE/levels.conf" "$LOCAL_LEVELS" 2>/dev/null | sed 's/#.*//' | awk 'NF>=2 && $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $2 <= 15 {print $1":"$2}' | tr '\n' ' ')
-SOAR=$RD/seceoknight_soar_rules.xml; TUNE=$RD/seceoknight-tuning.xml; LEVELS=$RD/seceoknight-levels.xml
+SOAR=$RD/seceoknight_soar_rules.xml; TUNE=$RD/seceoknight-tuning.xml; LEVELS=$RD/seceoknight-levels.xml; SYSMON=$RD/seceoknight-sysmon.xml
+ACONF=$DIR/etc/shared/default/agent.conf
 ok "Manager: $DIR ($SVC)"
 
 STAMP=$(date +%Y%m%d-%H%M%S)
 BK=/root/seceoknight-base-tuning-backup-$STAMP; mkdir -p "$BK"
-for f in "$SOAR" "$TUNE" "$LEVELS"; do [[ -f "$f" ]] && cp -a "$f" "$BK/" || true; done
+for f in "$SOAR" "$TUNE" "$LEVELS" "$SYSMON" "$ACONF"; do [[ -f "$f" ]] && cp -a "$f" "$BK/" || true; done
 restore() {
-  for f in "$SOAR" "$TUNE" "$LEVELS"; do
+  for f in "$SOAR" "$TUNE" "$LEVELS" "$SYSMON"; do
     if [[ -f "$BK/$(basename "$f")" ]]; then cp -a "$BK/$(basename "$f")" "$f"; else rm -f "$f"; fi
   done
+  [[ -f "$BK/agent.conf" ]] && cp -a "$BK/agent.conf" "$ACONF" || true
   systemctl restart "$SVC" || true
 }
 
 # a rule ID may exist only once: our IDs must not be in the client's other rule files
-for id in 100650 100830 100961; do
-  other=$(grep -l "id=\"$id\"" "$RD"/*.xml 2>/dev/null | grep -v -e "$SOAR" -e "$TUNE" -e "$LEVELS" || true)
+for id in 100650 100830 100961 255000; do
+  other=$(grep -l "id=\"$id\"" "$RD"/*.xml 2>/dev/null | grep -v -e "$SOAR" -e "$TUNE" -e "$LEVELS" -e "$SYSMON" || true)
   [[ -z "$other" ]] || die "Rule $id is already in $other (an old hand-made copy?). Remove it there, then run this again."
 done
 
 # ── 1 + 2. SOAR rule and tuning rules ─────────────────────────────────────────
 install -m 0660 -o "$OWNER" -g "$OWNER" "$HERE/seceoknight_soar_rules.xml" "$SOAR"
 install -m 0660 -o "$OWNER" -g "$OWNER" "$HERE/seceoknight-tuning-rules.xml" "$TUNE"
-ok "Rules: 100650 (ransomware, SOAR), 100830 (registry noise), 100961 (svchost false positive)"
+install -m 0660 -o "$OWNER" -g "$OWNER" "$HERE/seceoknight-sysmon-rules.xml" "$SYSMON"
+ok "Rules: 100650 (ransomware, SOAR), 100830 (registry noise), 100961 (svchost false positive), 255000 (Sysmon: PowerShell)"
+
+# ── Windows agents: send the Sysmon and Defender logs (central, shared agent.conf, group "default") ──
+if [[ -d "$DIR/etc/shared/default" ]]; then
+  [[ -f "$ACONF" ]] || { printf '<agent_config>\n</agent_config>\n' > "$ACONF"; chown "$OWNER:$OWNER" "$ACONF"; chmod 660 "$ACONF"; }
+  NEED=""
+  for CH in "Microsoft-Windows-Sysmon/Operational" "Microsoft-Windows-Windows Defender/Operational"; do
+    grep -qF "<location>$CH</location>" "$ACONF" || NEED="$NEED
+  <localfile>
+    <location>$CH</location>
+    <log_format>eventchannel</log_format>
+  </localfile>"
+  done
+  if [[ -n "$NEED" ]]; then
+    printf '\n<!-- SeceoKnight base tuning: Windows logs (Sysmon, Defender) -->\n<agent_config os="Windows">%s\n</agent_config>\n' "$NEED" >> "$ACONF"
+    VERIFY=$(ls "$DIR"/bin/*verify-agent-conf* 2>/dev/null | head -1 || true)
+    if [[ -n "$VERIFY" ]] && ! "$VERIFY" -f "$ACONF" >/tmp/sk-base-agentconf.log 2>&1; then
+      tail -3 /tmp/sk-base-agentconf.log; cp -a "$BK/agent.conf" "$ACONF" 2>/dev/null || true
+      warn "Windows agent settings not accepted, nothing changed there"
+    else
+      ok "Windows agents will send the Sysmon and Defender logs (they pick it up within ~10 minutes)"
+    fi
+  else
+    ok "Windows agents already send the Sysmon and Defender logs"
+  fi
+fi
 
 # ── 3. higher levels as overwrite copies of the default rules ────────────────
 python3 - "$DIR/ruleset/rules" "$LEVELS" $PAIRS <<'PY'

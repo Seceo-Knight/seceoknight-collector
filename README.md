@@ -5,8 +5,8 @@ fully connected and branded. Used in our lab to build the SeceoKnight VHDX image
 
 **Step-by-step installation guide: [docs/INSTALL-GUIDE.md](docs/INSTALL-GUIDE.md)**
 
-After the install, on **every client**: base tuning (guide step **A7f**,
-`addons/base-tuning/install-base-tuning.sh`) and, if the client has a firewall, router or switch,
+The setup scripts also run the base tuning automatically (guide step **A7f**: SOAR and Sysmon rules,
+noise rules, rule levels, every Windows agent sends Sysmon and Defender logs). Then, on every client, if the client has a firewall, router or switch,
 their logs (step **A7g**, `tools/add-syslog-device.sh --detect`). To change the level of a default
 rule, add a line to `addons/base-tuning/levels.conf`; never edit the default ruleset.
 

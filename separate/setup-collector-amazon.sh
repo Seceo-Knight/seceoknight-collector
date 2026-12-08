@@ -33,4 +33,8 @@ sk_apply_retention
 sk_apply_branding
 sk_verify "${NODE_IP}"
 
+# SeceoKnight base tuning on every client: SOAR and Sysmon rules, noise and false-positive rules,
+# rule levels (addons/base-tuning/levels.conf), Windows agents send the Sysmon and Defender logs
+bash "${SCRIPT_DIR}/../addons/base-tuning/install-base-tuning.sh" || warn "Base tuning did not finish: run addons/base-tuning/install-base-tuning.sh by hand"
+
 log "SeceoKnight Collector is ready. Put the .env lines above into the SIEM on its Ubuntu machine."

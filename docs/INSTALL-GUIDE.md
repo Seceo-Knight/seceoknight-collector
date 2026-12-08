@@ -242,20 +242,29 @@ Then add this in your firewall (FortiGate External Connector): `http://COLLECTOR
 
 FortiGate steps and the Windows agent settings for DLP and USB: `addons/threat-intel/README.md`.
 
-### A7f. Base tuning (every client)
+### A7f. Base tuning (every client, automatic)
 
-SOAR ransomware rule, less noise, fewer false positives, and the brute-force and FortiGate admin
-login rules raised to level 12 so the AI and the SOAR see them. Never by editing the default rules
-(an upgrade would undo it). As root:
+The setup script in A6 already ran it at the end; check its output has
+`Manager running with the SeceoKnight base tuning`. It installs:
+
+- the SOAR ransomware rule (100650), the noise rule (100830), the svchost false-positive rule (100961)
+- the Sysmon rule **255000** (PowerShell started), level 12
+- the rule levels from `addons/base-tuning/levels.conf` (81606, 81626, 5712, 5763 at 12)
+- for **every Windows agent at once** (shared `agent.conf`): send the **Sysmon** and **Defender** logs.
+  Nothing to add to `ossec.conf` on each PC; the agents pick it up within about 10 minutes.
+- the agent version patch, if the manager needs it
+
+Sysmon itself must still be installed on each Windows computer (the SOAR repo's PLAYBOOKS.md, item W3).
+
+Run it again by hand after a manager upgrade, or after adding a rule to `levels.conf`:
 
 ```
 bash /root/seceoknight-collector/addons/base-tuning/install-base-tuning.sh
 ```
 
-✅ It ends with `Manager running with the SeceoKnight base tuning`. Details: `addons/base-tuning/README.md`.
-Run it again after a manager upgrade. To give **any other default rule** a new level, never edit the
-ruleset files: add `<rule id> <level>` to `addons/base-tuning/levels.conf` (every client) or to
-`/opt/seceoknight/etc/seceoknight-levels.conf` (this client only) and run it again.
+To give **any other default rule** a new level, never edit the ruleset files: add `<rule id> <level>`
+to `addons/base-tuning/levels.conf` (every client) or to `/opt/seceoknight/etc/seceoknight-levels.conf`
+(this client only) and run it again. Details: `addons/base-tuning/README.md`.
 
 ### A7g. Firewall, router and switch logs (every client with network devices)
 

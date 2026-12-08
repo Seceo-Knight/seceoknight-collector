@@ -73,6 +73,10 @@ ufw status | sed -n '1,20p'
 
 sk_verify "127.0.0.1"
 
+# SeceoKnight base tuning on every client: SOAR and Sysmon rules, noise and false-positive rules,
+# rule levels (addons/base-tuning/levels.conf), Windows agents send the Sysmon and Defender logs
+bash "${SCRIPT_DIR}/../addons/base-tuning/install-base-tuning.sh" || warn "Base tuning did not finish: run addons/base-tuning/install-base-tuning.sh by hand"
+
 # ---------------------------------------------------------------- Part 2
 if [ -z "${SIEM_PKG}" ]; then
     log "Collector part is ready. SIEM UI not installed (SIEM_PKG was not given)."

@@ -1,6 +1,7 @@
 # SeceoKnight base tuning (every client)
 
-One command on the collector, safe to run again:
+The collector setup scripts run it automatically at the end. By hand (after an upgrade, or after
+changing `levels.conf`), on the collector, safe to run again:
 
 ```
 sudo bash /root/seceoknight-collector/addons/base-tuning/install-base-tuning.sh
@@ -11,6 +12,8 @@ sudo bash /root/seceoknight-collector/addons/base-tuning/install-base-tuning.sh
 | Rule **100650** ransomware (shadow copies deleted) | `seceoknight_soar_rules.xml` | SOAR ransomware playbook (same file the SOAR forwarder installs) |
 | Rule **100830** registry mtime-only change, level 1 | `seceoknight-tuning.xml` | Less noise from default rule 594 |
 | Rule **100961** svchost as a normal service, level 0 | `seceoknight-tuning.xml` | Sysmon false positive (rule 61618) |
+| Rule **255000** PowerShell started (Sysmon event 1), level 12 | `seceoknight-sysmon.xml` | See PowerShell use on every PC |
+| Every Windows agent sends the **Sysmon** and **Defender** logs | `/opt/seceoknight/etc/shared/default/agent.conf` | Central setting, nothing to add on each PC |
 | Rules **81606** (FortiGate login failed), **81626** (FortiGate admin login), **5712** and **5763** (SSH brute force) at level **12** | `seceoknight-levels.xml` | So the AI and the SOAR see them |
 | Agent version patch | manager API `utils.py` | SOAR / active response on agents that report `SeceoKnight v...` |
 

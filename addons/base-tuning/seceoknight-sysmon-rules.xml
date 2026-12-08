@@ -1,0 +1,20 @@
+<!--
+  SeceoKnight Sysmon rules. Installed by addons/base-tuning/install-base-tuning.sh
+  as etc/rules/seceoknight-sysmon.xml. Needs Sysmon on the Windows computers; the base tuning
+  tells every Windows agent to send the Sysmon log (shared agent.conf), nothing to set per PC.
+  Own Sysmon rules: IDs 255000 to 255099.
+-->
+<group name="sysmon,">
+
+  <!-- PowerShell started, or a PowerShell script run (Sysmon event 1, process creation) -->
+  <rule id="255000" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$|\.ps[12]$</field>
+    <description>Sysmon - Event 1: PowerShell started: $(win.eventdata.image) by $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>sysmon_event1,powershell_execution,</group>
+  </rule>
+
+</group>
