@@ -440,3 +440,6 @@ from your team's IP.
 | Alert retention | none (all kept) | yes |
 | Host name | `sec-collector` | optional |
 | Ports open to the network (all-in-one) | 22, 80, 443, 1514, 1515 (plus 514/udp and 8080 for the FortiGate only, with A7e) | no |
+
+
+## here we can add anything nano /opt/seceoknight/etc/shared/default/agent.conf will auto fetch by agent side ossec.conf
