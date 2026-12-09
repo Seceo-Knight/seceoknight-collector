@@ -441,5 +441,25 @@ from your team's IP.
 | Host name | `sec-collector` | optional |
 | Ports open to the network (all-in-one) | 22, 80, 443, 1514, 1515 (plus 514/udp and 8080 for the FortiGate only, with A7e) | no |
 
+## Settings for all agents at once (shared agent.conf)
 
-## here we can add anything nano /opt/seceoknight/etc/shared/default/agent.conf will auto fetch by agent side ossec.conf
+Anything every agent should do (read an extra log, watch a folder, run a command) is set **once on
+the collector**, never in `ossec.conf` on each computer:
+
+```
+nano /opt/seceoknight/etc/shared/default/agent.conf
+```
+
+Every agent in the `default` group fetches it by itself within about 10 minutes and uses it together
+with its own `ossec.conf` (on Windows it lands in `C:\Program Files (x86)\ossec-agent\shared\agent.conf`).
+Put Windows-only settings inside `<agent_config os="Windows"> ... </agent_config>` (Linux: `os="Linux"`).
+
+The base tuning (A7f) and the threat-intel add-on (A7e) already put the Sysmon and Defender logs and the
+user folders (Desktop, Downloads, Documents) there; leave their marked blocks as they are.
+
+After editing, check it, then wait for the agents (or restart one agent to get it at once):
+
+```
+/opt/seceoknight/bin/*verify-agent-conf* -f /opt/seceoknight/etc/shared/default/agent.conf
+```
+
