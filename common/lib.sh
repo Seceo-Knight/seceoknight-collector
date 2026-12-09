@@ -179,6 +179,22 @@ sk_install_indexer() {
     echo
     [ "${ok}" = "yes" ] || die "indexer is not answering with the admin user"
     curl -sk -u "admin:${IDX_ADMIN_PASS}" https://127.0.0.1:9200 | grep -E '"cluster_name"|"number"' || true
+    sk_single_node_replicas
+}
+
+# One indexer node: a replica copy can never be placed (it must be on another node), so every
+# index with a replica stays "yellow" with unassigned shards. New indices get no replica
+# (template for all names, lowest order), and existing ones are set to 0.
+sk_single_node_replicas() {
+    curl -sk -u "admin:${IDX_ADMIN_PASS}" -X PUT "https://127.0.0.1:9200/_template/seceoknight-single-node" \
+        -H 'Content-Type: application/json' \
+        -d '{"index_patterns":["*"],"order":-100,"settings":{"number_of_replicas":0}}' >/dev/null || true
+    local idx
+    for idx in $(curl -sk -u "admin:${IDX_ADMIN_PASS}" "https://127.0.0.1:9200/_cat/shards?h=index,prirep,state" \
+                 | awk '$2=="r" && $3=="UNASSIGNED" {print $1}' | sort -u); do
+        curl -sk -u "admin:${IDX_ADMIN_PASS}" -X PUT "https://127.0.0.1:9200/${idx}/_settings" \
+            -H 'Content-Type: application/json' -d '{"index":{"number_of_replicas":0}}' >/dev/null || true
+    done
 }
 
 # -----------------------------------------------------------------------------
@@ -369,6 +385,7 @@ sk_verify() {
     done
     echo
     echo "Indexer:"
+    sk_single_node_replicas
     curl -sk -u "admin:${IDX_ADMIN_PASS}" "https://127.0.0.1:9200/_cluster/health?pretty" | grep -E '"cluster_name"|"status"' || warn "indexer health not readable"
     echo
     echo "Manager API:"
