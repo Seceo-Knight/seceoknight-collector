@@ -192,7 +192,11 @@ sk_single_node_replicas() {
     local idx
     for idx in $(curl -sk -u "admin:${IDX_ADMIN_PASS}" "https://127.0.0.1:9200/_cat/shards?h=index,prirep,state" \
                  | awk '$2=="r" && $3=="UNASSIGNED" {print $1}' | sort -u); do
+        # system indices (.opendistro-*) only accept the admin certificate
         curl -sk -u "admin:${IDX_ADMIN_PASS}" -X PUT "https://127.0.0.1:9200/${idx}/_settings" \
+            -H 'Content-Type: application/json' -d '{"index":{"number_of_replicas":0}}' | grep -q '"acknowledged":true' \
+        || curl -sk --cert "${IDX_CONF}/certs/admin.pem" --key "${IDX_CONF}/certs/admin-key.pem" \
+            -X PUT "https://127.0.0.1:9200/${idx}/_settings" \
             -H 'Content-Type: application/json' -d '{"index":{"number_of_replicas":0}}' >/dev/null || true
     done
 }

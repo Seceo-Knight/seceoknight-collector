@@ -17,8 +17,16 @@ code=$(curl -sk -o /dev/null -w '%{http_code}' -u "admin:$P" "$U")
 echo "Before: $(curl -sk -u "admin:$P" "$U/_cluster/health" | grep -o '"status":"[a-z]*"\|"unassigned_shards":[0-9]*' | tr '\n' ' ')"
 curl -sk -u "admin:$P" -X PUT "$U/_template/seceoknight-single-node" -H 'Content-Type: application/json' \
   -d '{"index_patterns":["*"],"order":-100,"settings":{"number_of_replicas":0}}' >/dev/null
+# protected system indices (.opendistro-*) only accept the indexer's admin certificate
+CERT=""; KEY=""
+for d in /etc/seceoknight-indexer/certs /etc/wazuh-indexer/certs /root/seceoknight-certs; do
+  if [[ -f "$d/admin.pem" && -f "$d/admin-key.pem" ]]; then CERT="$d/admin.pem"; KEY="$d/admin-key.pem"; break; fi
+done
 for idx in $(curl -sk -u "admin:$P" "$U/_cat/shards?h=index,prirep,state" | awk '$2=="r" && $3=="UNASSIGNED" {print $1}' | sort -u); do
   r=$(curl -sk -u "admin:$P" -X PUT "$U/$idx/_settings" -H 'Content-Type: application/json' -d '{"index":{"number_of_replicas":0}}')
+  if ! echo "$r" | grep -q '"acknowledged":true' && [[ -n "$CERT" ]]; then
+    r=$(curl -sk --cert "$CERT" --key "$KEY" -X PUT "$U/$idx/_settings" -H 'Content-Type: application/json' -d '{"index":{"number_of_replicas":0}}')
+  fi
   echo "  $idx: $(echo "$r" | grep -q '"acknowledged":true' && echo 'replicas set to 0' || echo "$r")"
 done
 sleep 5
