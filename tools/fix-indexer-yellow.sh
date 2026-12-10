@@ -17,6 +17,10 @@ code=$(curl -sk -o /dev/null -w '%{http_code}' -u "admin:$P" "$U")
 echo "Before: $(curl -sk -u "admin:$P" "$U/_cluster/health" | grep -o '"status":"[a-z]*"\|"unassigned_shards":[0-9]*' | tr '\n' ' ')"
 curl -sk -u "admin:$P" -X PUT "$U/_template/seceoknight-single-node" -H 'Content-Type: application/json' \
   -d '{"index_patterns":["*"],"order":-100,"settings":{"number_of_replicas":0}}' >/dev/null
+# the daily index management history index ignores the template, so set its own setting to 0
+r=$(curl -sk -u "admin:$P" -X PUT "$U/_cluster/settings" -H 'Content-Type: application/json' \
+  -d '{"persistent":{"plugins.index_state_management.history.number_of_replicas":0}}')
+echo "  index management history: $(echo "$r" | grep -q '"acknowledged":true' && echo 'new ones start with 0 replicas' || echo "$r")"
 # protected system indices (.opendistro-*) only accept the indexer's admin certificate
 CERT=""; KEY=""
 for d in /etc/seceoknight-indexer/certs /etc/wazuh-indexer/certs /root/seceoknight-certs; do

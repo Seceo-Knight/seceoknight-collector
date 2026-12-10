@@ -189,6 +189,11 @@ sk_single_node_replicas() {
     curl -sk -u "admin:${IDX_ADMIN_PASS}" -X PUT "https://127.0.0.1:9200/_template/seceoknight-single-node" \
         -H 'Content-Type: application/json' \
         -d '{"index_patterns":["*"],"order":-100,"settings":{"number_of_replicas":0}}' >/dev/null || true
+    # the index management history index (.opendistro-ism-managed-index-history-*) is created
+    # with its own replica setting that ignores the template, so set that to 0 as well
+    curl -sk -u "admin:${IDX_ADMIN_PASS}" -X PUT "https://127.0.0.1:9200/_cluster/settings" \
+        -H 'Content-Type: application/json' \
+        -d '{"persistent":{"plugins.index_state_management.history.number_of_replicas":0}}' >/dev/null || true
     local idx
     for idx in $(curl -sk -u "admin:${IDX_ADMIN_PASS}" "https://127.0.0.1:9200/_cat/shards?h=index,prirep,state" \
                  | awk '$2=="r" && $3=="UNASSIGNED" {print $1}' | sort -u); do
