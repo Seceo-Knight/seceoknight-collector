@@ -88,6 +88,10 @@ pastebin.com
 bit.ly
 tinyurl.com
 
+# threat intelligence sites themselves
+abuse.ch
+spamhaus.org
+
 # public DNS servers
 8.8.8.8
 8.8.4.4

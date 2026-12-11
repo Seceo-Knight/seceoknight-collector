@@ -3,10 +3,12 @@
 # from the URLhaus list (rules 100702 DNS lookup, 100703 connection). Manager side, one command,
 # safe to run again:
 #
-#   sudo bash addons/urlhaus/install-urlhaus.sh [--auth-key ABUSE_CH_KEY]
+#   sudo bash addons/urlhaus/install-urlhaus.sh            (asks for the abuse.ch Auth-Key, hidden)
+#   sudo bash addons/urlhaus/install-urlhaus.sh --new-key  (replace the saved Auth-Key)
 #   sudo bash addons/urlhaus/install-urlhaus.sh --remove
 #
-# --auth-key  only if the update log says abuse.ch wants one (free at https://auth.abuse.ch).
+# The abuse.ch Auth-Key is free: https://auth.abuse.ch (log in, then "Optional" > Auth-Key).
+# It is asked only the first time and kept in /etc/seceoknight-urlhaus.env (root only).
 # --remove    takes the add-on out again (rules, lists, schedule).
 #
 # Needs on the Windows computers: Sysmon with DNS logging (event 22) and its log sent to the
@@ -20,15 +22,21 @@ warn() { echo -e "${YEL}[!]${NC} $1"; }
 die()  { echo -e "${RED}[✗] $1${NC}"; exit 1; }
 [[ $EUID -eq 0 ]] || die "Run it as root (sudo -i)"
 
-AUTHKEY=""; REMOVE=no
+ENV_FILE=/etc/seceoknight-urlhaus.env
+AUTHKEY=""; REMOVE=no; NEWKEY=no
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --auth-key) AUTHKEY="${2:-}"; shift 2 ;;
+    --new-key)  NEWKEY=yes; shift ;;
     --remove)   REMOVE=yes; shift ;;
-    *) die "Unknown option $1 (use --auth-key KEY or --remove)" ;;
+    *) die "Unknown option $1 (use --new-key or --remove)" ;;
   esac
 done
-[[ -z "$AUTHKEY" || "$AUTHKEY" =~ ^[A-Za-z0-9]{20,}$ ]] || die "The Auth-Key has unexpected characters"
+if [[ "$REMOVE" == "no" ]] && { [[ "$NEWKEY" == "yes" ]] || ! grep -q '^URLHAUS_AUTH_KEY=.' "$ENV_FILE" 2>/dev/null; }; then
+  echo "abuse.ch Auth-Key (free at https://auth.abuse.ch). The key is not shown while you paste it."
+  read -r -s -p "Auth-Key: " AUTHKEY; echo
+  AUTHKEY="${AUTHKEY//[[:space:]]/}"
+  [[ "$AUTHKEY" =~ ^[A-Za-z0-9]{20,}$ ]] || die "That does not look like an Auth-Key (letters and digits only, at least 20)"
+fi
 
 if [[ -f /opt/seceoknight/etc/ossec.conf ]]; then
   DIR=/opt/seceoknight; OWNER=seceoknight; SVC=seceoknight-manager
@@ -91,8 +99,11 @@ chown -R "$OWNER:$OWNER" "$LISTS"; chmod 770 "$LISTS"; chmod 660 "$LISTS"/*
 install -m 0660 -o "$OWNER" -g "$OWNER" "$HERE/urlhaus-rules.xml" "$RULES"
 ok "Rules installed: $RULES (100702 DNS lookup, 100703 connection)"
 if [[ -n "$AUTHKEY" ]]; then
-  (umask 077; printf 'URLHAUS_AUTH_KEY=%s\n' "$AUTHKEY" > /etc/seceoknight-urlhaus.env)
-  ok "abuse.ch Auth-Key saved in /etc/seceoknight-urlhaus.env (root only)"
+  (umask 077; printf 'URLHAUS_AUTH_KEY=%s\n' "$AUTHKEY" > "$ENV_FILE")
+  unset AUTHKEY
+  ok "abuse.ch Auth-Key saved in $ENV_FILE (root only)"
+else
+  ok "Using the abuse.ch Auth-Key in $ENV_FILE"
 fi
 
 # ── 3. ossec.conf: register the two lists ──

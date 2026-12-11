@@ -310,7 +310,10 @@ Alerts when a Windows computer looks up a malware domain (rule 100702) or connec
 every 6 hours; shared platforms such as GitHub, Google Drive, OneDrive and Dropbox are never listed,
 so normal use of them never raises an alert.
 
-On this machine, as root:
+Get the abuse.ch Auth-Key (free, once): go to https://auth.abuse.ch, log in, open **Optional**,
+then under **API Keys** click **Generate Key**, and copy it.
+
+On this machine, as root (it asks for the key, hidden):
 
 ```
 bash /root/seceoknight-collector/addons/urlhaus/install-urlhaus.sh

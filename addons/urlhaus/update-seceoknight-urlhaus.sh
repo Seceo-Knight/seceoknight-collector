@@ -2,7 +2,8 @@
 # SeceoKnight URLhaus add-on: list update.
 # Installed as /usr/local/bin/update-seceoknight-urlhaus.sh and run by /etc/cron.d/seceoknight-urlhaus-update.
 #
-# Builds, from the URLhaus feed (links that are online now):
+# Builds, from the URLhaus export (links that are online now; needs a free abuse.ch Auth-Key,
+# saved by the installer in /etc/seceoknight-urlhaus.env):
 #   <manager>/etc/lists/urlhaus/urlhaus_domains   malware domains ("domain:urlhaus" per line)
 #   <manager>/etc/lists/urlhaus/urlhaus_ips       malware IPs     ("ip:urlhaus" per line)
 # Never listed:
@@ -12,8 +13,10 @@
 # The manager is restarted only when a list really changed.
 set -uo pipefail
 
-FEED_ONLINE="https://urlhaus.abuse.ch/downloads/text_online/"
-FEED_ALL="https://urlhaus.abuse.ch/downloads/text/"
+# abuse.ch exports: the Auth-Key is part of the link (the old /downloads/ links answer 410 Gone)
+EXPORT_BASE="https://urlhaus-api.abuse.ch/v2/files/exports"
+FEED_ONLINE="urls_online.txt"   # links online now
+FEED_RECENT="recent.csv"        # fallback: links added in the last 30 days (offline ones are skipped)
 MIN_ENTRIES="${MIN_ENTRIES:-20}"
 SAFE_BUILTIN=/usr/local/share/seceoknight-urlhaus/safe-domains.txt
 ENV_FILE=/etc/seceoknight-urlhaus.env
@@ -32,33 +35,38 @@ mkdir -p "$LISTS"
 touch "$LISTS/safe-domains-local"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 
-# optional abuse.ch Auth-Key (free, https://auth.abuse.ch), only if abuse.ch asks for one
-AUTH=()
-if [[ -f "$ENV_FILE" ]]; then
-  K=$(sed -n 's/^URLHAUS_AUTH_KEY=//p' "$ENV_FILE" | head -1)
-  [[ -n "$K" ]] && AUTH=(-H "Auth-Key: $K")
+# abuse.ch Auth-Key (free, https://auth.abuse.ch)
+K=""
+[[ -f "$ENV_FILE" ]] && K=$(sed -n 's/^URLHAUS_AUTH_KEY=//p' "$ENV_FILE" | head -1)
+if [[ -z "$K" ]]; then
+  log "No abuse.ch Auth-Key in $ENV_FILE: run the installer again, it asks for the key"; exit 1
 fi
 
 fetch() {
   local code
-  code=$(curl -sS -L --max-time 120 --retry 2 "${AUTH[@]}" -o "$TMP/raw.txt" -w '%{http_code}' "$1" 2>"$TMP/curl.err") || code="000"
-  if [[ "$code" == "200" ]] && grep -qE '^https?://' "$TMP/raw.txt"; then return 0; fi
-  log "Download from $1 failed (HTTP $code) $(head -c 200 "$TMP/curl.err")"
-  [[ "$code" == "401" || "$code" == "403" ]] && log "abuse.ch wants an Auth-Key: run the installer again with --auth-key YOUR_KEY"
+  # the link is given to curl on stdin, so the key never shows in the process list
+  code=$(printf 'url = "%s/%s/%s"\n' "$EXPORT_BASE" "$K" "$1" | \
+         curl -sS -L --max-time 180 --retry 2 -K - -o "$TMP/raw.txt" -w '%{http_code}' 2>"$TMP/curl.err") || code="000"
+  if [[ "$code" == "200" ]] && grep -qE 'https?://' "$TMP/raw.txt"; then return 0; fi
+  log "Download of $1 failed (HTTP $code) $(sed "s/$K/KEY/g" "$TMP/curl.err" | head -c 200)"
+  case "$code" in
+    401|403) log "abuse.ch did not accept the Auth-Key: check it at https://auth.abuse.ch and run the installer again" ;;
+    429)     log "abuse.ch daily download limit reached, the next update tries again" ;;
+  esac
   return 1
 }
 
-log "Downloading the URLhaus feed"
+log "Downloading the URLhaus export"
 if fetch "$FEED_ONLINE"; then
-  log "Feed: links online now ($(grep -cE '^https?://' "$TMP/raw.txt") links)"
-elif fetch "$FEED_ALL"; then
-  log "Feed: full URLhaus list ($(grep -cE '^https?://' "$TMP/raw.txt") links), the online-only list was not available"
+  log "Export: links online now"
+elif fetch "$FEED_RECENT"; then
+  log "Export: links added in the last 30 days (offline ones skipped), the online-only file was not available"
 else
   log "Keeping the current lists"; exit 1
 fi
 
 python3 - "$TMP/raw.txt" "$SAFE_BUILTIN" "$LISTS/safe-domains-local" "$TMP/domains" "$TMP/ips" <<'PY'
-import ipaddress, sys
+import csv, ipaddress, sys
 from urllib.parse import urlsplit
 raw, safe_builtin, safe_local, out_d, out_i = sys.argv[1:6]
 
@@ -87,11 +95,29 @@ def is_safe(host):
     parts = host.split(".")
     return any(".".join(parts[i:]) in suffix for i in range(1, len(parts)))
 
+def links(path):
+    """Plain text (one link per line) or CSV (id,dateadded,url,url_status,...): the malware link
+    of each row, offline rows skipped. The urlhaus.abuse.ch reference link in the CSV is not used."""
+    for line in open(path, encoding="utf-8", errors="ignore"):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.lower().startswith(("http://", "https://")):
+            yield line
+            continue
+        try:
+            row = next(csv.reader([line]))
+        except Exception:
+            continue
+        if any(f.strip().lower() == "offline" for f in row):
+            continue
+        for f in row:
+            if f.lower().startswith(("http://", "https://")):
+                yield f.strip()
+                break
+
 domains, ips, skipped = set(), set(), set()
-for line in open(raw, encoding="utf-8", errors="ignore"):
-    line = line.strip()
-    if not line.lower().startswith(("http://", "https://")):
-        continue
+for line in links(raw):
     try:
         host = (urlsplit(line).hostname or "").strip().lower().rstrip(".")
     except ValueError:

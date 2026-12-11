@@ -19,9 +19,18 @@ Everything runs on the **collector**. The SOAR machine and the Edge Defence mach
 
 ## 1. Install (on the collector, as root)
 
+**Get the abuse.ch Auth-Key** (free, once). abuse.ch only gives the list with a key:
+1. Go to https://auth.abuse.ch and log in (Google, GitHub, X, LinkedIn or Microsoft account).
+2. Open **Optional**, then under **API Keys** click **Generate Key**, and copy it.
+
+Then:
+
 ```
 bash /root/seceoknight-collector/addons/urlhaus/install-urlhaus.sh
 ```
+
+It asks for the key once (hidden while you paste) and keeps it in `/etc/seceoknight-urlhaus.env`
+(root only). To replace the key later: `bash .../install-urlhaus.sh --new-key`.
 
 ✅ The output ends with `Manager running with the URLhaus rules` and shows, for example,
 `Lists now: 850 malware domains, 120 malware IPs`.
@@ -91,9 +100,9 @@ Do not open the domain in a browser.
 
 - Windows computers with **Sysmon**, DNS logging on (event 22). Install: SOAR repo `PLAYBOOKS.md`, item W3.
   The base tuning already sends the Sysmon log of every Windows agent to the collector.
-- Internet from the collector to `urlhaus.abuse.ch` (HTTPS).
-- If the update log says abuse.ch wants an Auth-Key (HTTP 401 or 403): get a free key at
-  https://auth.abuse.ch and run `bash .../install-urlhaus.sh --auth-key YOUR_KEY`.
+- Internet from the collector to `urlhaus-api.abuse.ch` (HTTPS).
+- The free abuse.ch Auth-Key (section 1). If the update log says the key was not accepted
+  (HTTP 401 or 403), make a new one and run `bash .../install-urlhaus.sh --new-key`.
 
 ## 6. Files
 
@@ -104,6 +113,7 @@ Do not open the domain in a browser.
 | `/opt/seceoknight/etc/lists/urlhaus/safe-domains-local` | your safe list (kept on updates) |
 | `/usr/local/share/seceoknight-urlhaus/safe-domains.txt` | built-in safe platforms |
 | `/usr/local/bin/update-seceoknight-urlhaus.sh` | the update |
+| `/etc/seceoknight-urlhaus.env` | the abuse.ch Auth-Key (root only) |
 | `/etc/cron.d/seceoknight-urlhaus-update` | schedule (every 6 hours at :25) |
 | `/var/log/seceoknight-urlhaus-update.log` | update log |
 
