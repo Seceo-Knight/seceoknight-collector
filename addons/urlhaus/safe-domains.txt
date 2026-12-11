@@ -1,0 +1,96 @@
+# SeceoKnight URLhaus add-on: shared platforms that are never put on the malware list.
+# Attackers store files on these sites, but the site itself is normal, so a DNS alert for it
+# would fire for every user. Malware links on them are caught by Edge Defence (full link)
+# and by the SOAR URLhaus connector instead.
+#
+# One entry per line. "example.com" covers example.com and every name ending in .example.com.
+# "=example.com" covers only that exact name (for platforms where customers get their own sub-names).
+# Your own entries go in <manager>/etc/lists/urlhaus/safe-domains-local, not here (this file is
+# replaced on every update of the add-on).
+
+# code and packages
+github.com
+githubusercontent.com
+gitlab.com
+bitbucket.org
+sourceforge.net
+codeberg.org
+npmjs.com
+npmjs.org
+pypi.org
+pythonhosted.org
+jsdelivr.net
+unpkg.com
+docker.com
+docker.io
+
+# Google
+google.com
+googleusercontent.com
+googleapis.com
+gstatic.com
+googlevideo.com
+youtube.com
+goo.gl
+
+# Microsoft
+microsoft.com
+microsoftonline.com
+live.com
+office.com
+office365.com
+office.net
+onedrive.com
+1drv.ms
+sharepointonline.com
+msn.com
+bing.com
+windowsupdate.com
+skype.com
+
+# file sharing and transfer
+dropbox.com
+dropboxusercontent.com
+box.com
+mediafire.com
+mega.nz
+mega.io
+wetransfer.com
+we.tl
+transfer.sh
+=s3.amazonaws.com
+
+# chat and social
+discord.com
+discordapp.com
+discordapp.net
+telegram.org
+t.me
+whatsapp.com
+whatsapp.net
+facebook.com
+fbcdn.net
+instagram.com
+linkedin.com
+twitter.com
+x.com
+
+# other large platforms and link shorteners
+apple.com
+icloud.com
+amazon.com
+cloudflare.com
+mozilla.org
+mozilla.net
+zoho.com
+zoom.us
+pastebin.com
+bit.ly
+tinyurl.com
+
+# public DNS servers
+8.8.8.8
+8.8.4.4
+1.1.1.1
+1.0.0.1
+9.9.9.9

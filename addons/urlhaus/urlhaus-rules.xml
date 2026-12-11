@@ -1,0 +1,28 @@
+<!-- SeceoKnight URLhaus add-on: a Windows computer looked up or connected to a malware site.
+     Lists are rebuilt by /usr/local/bin/update-seceoknight-urlhaus.sh.
+     Rule IDs 100702 and 100703 start SOAR playbook 22: keep them. -->
+<group name="windows,sysmon,urlhaus,">
+
+  <!-- DNS lookup (Sysmon event 22) of a URLhaus malware domain -->
+  <rule id="100702" level="12">
+    <if_group>sysmon_event_22</if_group>
+    <list field="win.eventdata.queryName" lookup="match_key">etc/lists/urlhaus/urlhaus_domains</list>
+    <description>URLhaus: DNS lookup of malware site $(win.eventdata.queryName) by $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>malware_site,</group>
+  </rule>
+
+  <!-- network connection (Sysmon event 3) to a URLhaus malware IP -->
+  <rule id="100703" level="12">
+    <if_group>sysmon_event3</if_group>
+    <list field="win.eventdata.destinationIp" lookup="address_match_key">etc/lists/urlhaus/urlhaus_ips</list>
+    <description>URLhaus: connection to malware IP $(win.eventdata.destinationIp):$(win.eventdata.destinationPort) by $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>malware_site,</group>
+  </rule>
+
+</group>

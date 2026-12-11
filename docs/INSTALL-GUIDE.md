@@ -303,6 +303,22 @@ collector through the SeceoKnight agent on that machine. Add the rules for them 
 bash /root/seceoknight-collector/addons/edge-defence/install-edge-defence-rules.sh
 ```
 
+### A7i. URLhaus malware sites (optional)
+
+Alerts when a Windows computer looks up a malware domain (rule 100702) or connects to a malware IP
+(rule 100703) from the URLhaus list. These two rules start SOAR playbook 22. The list is refreshed
+every 6 hours; shared platforms such as GitHub, Google Drive, OneDrive and Dropbox are never listed,
+so normal use of them never raises an alert.
+
+On this machine, as root:
+
+```
+bash /root/seceoknight-collector/addons/urlhaus/install-urlhaus.sh
+```
+
+Check the output ends with `Manager running with the URLhaus rules` and shows the number of malware
+domains. Add the client's own domains to the safe list and the test: `addons/urlhaus/README.md`.
+
 ### A8. Change the default passwords (every client)
 
 (Steps follow after the test: indexer `admin`, manager API `seceoknight` and `seceoknight-ui`,
