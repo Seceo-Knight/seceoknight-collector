@@ -30,14 +30,59 @@ SeceoKnight manager rules 100600-100608  ──▶  SOAR: case + email
 Each finding fires exactly one of 100601-100607. The alert has: `email`, `breaches` (name and date),
 `exposed_data`, `password`, `breach_count_total`, `stealer_log`, `sources`.
 
-## 1. Verify the domains (once per domain, free)
+## 1. Client onboarding: verify the domains (once per domain)
 
-**XposedOrNot:** https://xposedornot.com/domain-monitoring > verify the domain (email link, DNS TXT record
-or a file on the website). After verification the dashboard shows the domain's **API key**. XposedOrNot also
-emails breach alerts to the verifying address, at no cost.
+Do this for every client domain before step 3. You need: someone who can receive email on the
+domain (or edit its DNS), and the client's Microsoft 365 / mail admin if a mailbox is missing.
 
-**Have I Been Pwned** (paying clients): buy a key at https://haveibeenpwned.com/API/Key, verify the domain
-in the HIBP dashboard (Domain search).
+### 1a. Make sure a verification mailbox exists
+
+Both services send the verification link only to a fixed address on the domain:
+
+| Service | Accepted addresses |
+|---|---|
+| XposedOrNot | security@, admin@, webmaster@, postmaster@, hostmaster@ |
+| Have I Been Pwned | admin@, hostmaster@, info@, security@, webmaster@ |
+
+`security@` and `admin@` work for both. If neither exists, add one as an **alias** on the IT
+person's mailbox (Microsoft 365):
+
+1. https://admin.microsoft.com > **Users > Active users** > click the IT user.
+2. **Manage username and email** > under **Aliases** type `security`, pick the client domain.
+3. **Add** > **Save changes**. Wait 10 minutes.
+4. Send a test email to security@<domain> and check it arrives in that user's inbox.
+
+If Microsoft 365 says the address is already in use, it belongs to someone else: use admin@ instead.
+No mailbox possible? Both services also accept a DNS TXT record (or a file on the website).
+
+### 1b. XposedOrNot (free, every client)
+
+1. Open https://xposedornot.com/domain-monitoring and start verification for the domain.
+2. **Address That Receives the Link:** pick the address from 1a (for example security@).
+3. **Monitoring Email on This Domain:** type an IT address on the same domain (can be the same one).
+   XposedOrNot sends its own breach emails and a quarterly summary there. Our alerts come from the
+   SOAR, so these are only a backup. Optional: an Outlook rule that moves mail from xposedornot.com
+   into a folder (move, don't delete).
+4. Open the link in the email **within 30 minutes**.
+5. Sign in to the XposedOrNot dashboard and copy the domain's **API key**. One key per domain.
+   Do not email or paste the key anywhere; type it only in step 3 (`add-domain`).
+6. Repeat for each domain of the client.
+
+### 1c. Have I Been Pwned (only for clients who pay)
+
+1. Buy a subscription at https://haveibeenpwned.com/API/Key (Core or higher; domain search needs it).
+   Check the plan's limit on domain size (number of breached addresses) and number of domains.
+2. In the HIBP dashboard open **Domain search**, add the domain and verify it (email to an address
+   from 1a, DNS TXT record, meta tag or file on the website).
+3. Copy the **API key** from https://haveibeenpwned.com/API/Key. One key covers all domains verified
+   on that account. Type it only in step 3 (`set-hibp-key`).
+
+### 1d. Onboarding checklist
+
+- [ ] Verification mailbox works (test email received)
+- [ ] Each domain verified on XposedOrNot, key copied
+- [ ] Paying client: HIBP subscription active, each domain verified, key copied
+- [ ] SOC email address for the SOAR playbook known
 
 ## 2. Install (collector, as root)
 

@@ -326,8 +326,10 @@ domains. Add the client's own domains to the safe list and the test: `addons/url
 
 Checks every company domain once a day against XposedOrNot (free) and, for paying clients, Have I Been
 Pwned, and alerts for every address with a new breach (rules 100601-100607). These rules start SOAR
-playbook 6. First verify each domain on https://xposedornot.com/domain-monitoring (free) and copy its
-API key. Then, on this machine, as root:
+playbook 6. First do the client onboarding in `addons/breach-monitor/README.md` section 1: a
+security@ or admin@ mailbox on each domain, verification on https://xposedornot.com/domain-monitoring
+(free, API key per domain) and, for paying clients, Have I Been Pwned (subscription, domain verified,
+one API key). Then, on this machine, as root:
 
 ```
 bash /root/seceoknight-collector/addons/breach-monitor/install-breach-monitor.sh
