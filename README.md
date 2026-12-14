@@ -34,6 +34,7 @@ addons/           base-tuning (EVERY client: SOAR rule, noise and false-positive
                   threat-intel (AbuseIPDB, FortiGate brute force, DLP and USB),
                   edge-defence (rules for the Edge Defence events)
                   urlhaus (malware site lookups and connections from Windows computers)
+                  breach-monitor (company email addresses in data breaches and stealer logs)
 tools/            add-syslog-device.sh (let firewalls, routers, switches send logs; any IPs)
                   fix-indexer-yellow.sh (indexer yellow / unassigned shards on one machine)
                   cleanup-before-export.sh (run last, before exporting a VHDX)

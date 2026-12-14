@@ -1,0 +1,96 @@
+<!--
+  SeceoKnight Breach Monitor rules. Installed by addons/breach-monitor/install-breach-monitor.sh
+  as etc/rules/seceoknight-breach.xml. IDs 100600-100609 (reserved for the breach monitor).
+
+  Only events written by the breach monitor itself can match (field seceoknight_module).
+  Each finding carries ONE alert_class value, so exactly one of 100601-100607 fires.
+  The SOAR playbook "Company credentials found in a breach" listens for 100601-100605 and 100607.
+-->
+<group name="seceoknight,breach_monitor,">
+
+  <rule id="100600" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="seceoknight_module">^breach-monitor$</field>
+    <description>SeceoKnight Breach Monitor event</description>
+  </rule>
+
+  <rule id="100607" level="15">
+    <if_sid>100600</if_sid>
+    <field name="event">^breach_found$</field>
+    <field name="alert_class">^plaintext_password$</field>
+    <description>Breach: $(email) found in a new breach with the password in PLAINTEXT or in a stealer log: $(breaches)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1589.001</id>
+    </mitre>
+    <group>breach,credential_exposure,plaintext_password,</group>
+  </rule>
+
+  <rule id="100601" level="13">
+    <if_sid>100600</if_sid>
+    <field name="event">^breach_found$</field>
+    <field name="alert_class">^password$</field>
+    <description>Breach: $(email) found in a new breach with the password exposed: $(breaches)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1589.001</id>
+    </mitre>
+    <group>breach,credential_exposure,</group>
+  </rule>
+
+  <rule id="100602" level="12">
+    <if_sid>100600</if_sid>
+    <field name="event">^breach_found$</field>
+    <field name="alert_class">^critical$</field>
+    <description>Breach: $(email) found in a new breach with sensitive data exposed: $(breaches)</description>
+    <mitre>
+      <id>T1589.002</id>
+    </mitre>
+    <group>breach,</group>
+  </rule>
+
+  <rule id="100603" level="10">
+    <if_sid>100600</if_sid>
+    <field name="event">^breach_found$</field>
+    <field name="alert_class">^high$</field>
+    <description>Breach: $(email) found in new breaches: $(breaches)</description>
+    <mitre>
+      <id>T1589.002</id>
+    </mitre>
+    <group>breach,</group>
+  </rule>
+
+  <rule id="100604" level="8">
+    <if_sid>100600</if_sid>
+    <field name="event">^breach_found$</field>
+    <field name="alert_class">^medium$</field>
+    <description>Breach: $(email) found in a new breach: $(breaches)</description>
+    <mitre>
+      <id>T1589.002</id>
+    </mitre>
+    <group>breach,</group>
+  </rule>
+
+  <rule id="100605" level="6">
+    <if_sid>100600</if_sid>
+    <field name="event">^breach_found$</field>
+    <field name="alert_class">^low$</field>
+    <description>Breach: $(email) found in a spam list: $(breaches)</description>
+    <group>breach,</group>
+  </rule>
+
+  <rule id="100606" level="3">
+    <if_sid>100600</if_sid>
+    <field name="event">^scan_summary$</field>
+    <description>Breach monitor run finished: $(addresses_reported) address(es) reported, $(incomplete) check(s) incomplete</description>
+    <group>breach_monitor_health,</group>
+  </rule>
+
+  <rule id="100608" level="7">
+    <if_sid>100600</if_sid>
+    <field name="event">^scan_incomplete$</field>
+    <description>Breach monitor check NOT completed for $(target) ($(source)): $(reason)</description>
+    <group>breach_monitor_health,</group>
+  </rule>
+
+</group>

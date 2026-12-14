@@ -322,6 +322,22 @@ bash /root/seceoknight-collector/addons/urlhaus/install-urlhaus.sh
 Check the output ends with `Manager running with the URLhaus rules` and shows the number of malware
 domains. Add the client's own domains to the safe list and the test: `addons/urlhaus/README.md`.
 
+### A7j. Company email addresses in data breaches (optional)
+
+Checks every company domain once a day against XposedOrNot (free) and, for paying clients, Have I Been
+Pwned, and alerts for every address with a new breach (rules 100601-100607). These rules start SOAR
+playbook 6. First verify each domain on https://xposedornot.com/domain-monitoring (free) and copy its
+API key. Then, on this machine, as root:
+
+```
+bash /root/seceoknight-collector/addons/breach-monitor/install-breach-monitor.sh
+seceoknight-breach-monitor add-domain <client-domain>
+seceoknight-breach-monitor run
+```
+
+Check `seceoknight-breach-monitor status` shows the domain with `last OK`. Test without a real breach:
+`seceoknight-breach-monitor test-alert` (rule 100607). Details: `addons/breach-monitor/README.md`.
+
 ### A8. Change the default passwords (every client)
 
 (Steps follow after the test: indexer `admin`, manager API `seceoknight` and `seceoknight-ui`,
