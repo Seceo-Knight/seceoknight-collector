@@ -203,9 +203,11 @@ p = sys.argv[1]
 s = open(p).read()
 start, end = "<!-- SeceoKnight threat-intel: Windows endpoints -->", "<!-- /SeceoKnight threat-intel: Windows endpoints -->"
 s = re.sub(r"\n?" + re.escape(start) + r".*?" + re.escape(end) + r"\n?", "\n", s, flags=re.S)
-dirs = ",".join(f"C:\\Users\\*\\{f}" for f in ("Desktop", "Downloads", "Documents")) + "," + \
+dirs = ",".join(f"C:\\Users\\*\\{f}" for f in ("Desktop", "Documents")) + "," + \
        ",".join(f"C:\\Users\\*\\OneDrive*\\{f}" for f in ("Desktop", "Documents"))
-# every file is watched; one fingerprint (SHA-256) instead of three keeps the first scan as short as possible
+downloads = "C:\\Users\\*\\Downloads"
+# every file is watched; one fingerprint (SHA-256) instead of three keeps the first scan as short as possible.
+# Downloads also gets MD5: the malware-response add-on (rules 100002, 100003) matches files by MD5.
 sysmon = "" if "<location>Microsoft-Windows-Sysmon/Operational</location>" in s else """
   <localfile>
     <location>Microsoft-Windows-Sysmon/Operational</location>
@@ -215,6 +217,7 @@ block = f"""{start}
 <agent_config os="Windows">
   <syscheck>
     <directories realtime="yes" check_md5sum="no" check_sha1sum="no">{dirs}</directories>
+    <directories realtime="yes" check_md5sum="yes" check_sha1sum="no">{downloads}</directories>
     <ignore type="sregex">desktop.ini$|.tmp$|.crdownload$|.partial$</ignore>
   </syscheck>{sysmon}
 </agent_config>
