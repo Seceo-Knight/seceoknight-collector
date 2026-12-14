@@ -3,6 +3,8 @@
   as etc/rules/seceoknight-sysmon.xml. Needs Sysmon on the Windows computers; the base tuning
   tells every Windows agent to send the Sysmon log (shared agent.conf), nothing to set per PC.
   Own Sysmon rules: IDs 255000 to 255099.
+  255010-255019: proven false positives, silenced (level 0), each matched on program, user and path.
+  255020: Tor Browser started.
 -->
 <group name="sysmon,">
 
@@ -15,6 +17,63 @@
       <id>T1059.001</id>
     </mitre>
     <group>sysmon_event1,powershell_execution,</group>
+  </rule>
+
+  <!-- ── Proven false positives (level 0). Each one checks the program, the user and the path,
+       so the same trick by any other program still alerts. ── -->
+
+  <!-- The SeceoKnight agent's own security checks (SCA) start PowerShell as SYSTEM several times a day -->
+  <rule id="255010" level="0">
+    <if_sid>255000</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)^c:\\{1,2}program files \(x86\)\\{1,2}ossec-agent\\{1,2}seceoknight-agent\.exe$</field>
+    <field name="win.eventdata.user" type="pcre2">(?i)^nt authority\\{1,2}system$</field>
+    <description>PowerShell started by the SeceoKnight agent's security checks: not suspicious</description>
+  </rule>
+
+  <!-- PowerShell as SYSTEM writes a temporary DLL with a random 8-letter name when it starts
+       (C:\Windows\SystemTemp\abcd1234\abcd1234.dll); the agent's security checks do this all day -->
+  <rule id="255011" level="0">
+    <if_sid>92205,92217</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^c:\\{1,2}windows\\{1,2}(system32|syswow64)\\{1,2}windowspowershell\\{1,2}v1\.0\\{1,2}powershell\.exe$|^c:\\{1,2}windows\\{1,2}microsoft\.net\\{1,2}framework(64)?\\{1,2}v4\.0\.30319\\{1,2}csc\.exe$</field>
+    <field name="win.eventdata.user" type="pcre2">(?i)^nt authority\\{1,2}system$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^c:\\{1,2}windows\\{1,2}systemtemp\\{1,2}[a-z0-9]{8}\\{1,2}[a-z0-9]{8}\.dll$</field>
+    <description>PowerShell temporary DLL in SystemTemp (written as SYSTEM at start): not suspicious</description>
+  </rule>
+
+  <!-- PowerShell's own policy test file, written every time PowerShell starts -->
+  <rule id="255012" level="0">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\{1,2}(windowspowershell\\{1,2}v1\.0\\{1,2}powershell|sdiagnhost)\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\{1,2}__PSScriptPolicyTest_[a-z0-9]{8}\.[a-z0-9]{3}\.psm?1$</field>
+    <description>PowerShell policy test file: not suspicious</description>
+  </rule>
+
+  <!-- Windows installing app-compatibility fixes during updates -->
+  <rule id="255013" level="0">
+    <if_sid>92058</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^c:\\{1,2}windows\\{1,2}system32\\{1,2}sdbinst\.exe$</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)^c:\\{1,2}windows\\{1,2}system32\\{1,2}svchost\.exe$</field>
+    <field name="win.eventdata.user" type="pcre2">(?i)^nt authority\\{1,2}system$</field>
+    <description>Windows update installing an app-compatibility database: not suspicious</description>
+  </rule>
+
+  <!-- SeceoKnight's own malware removal tool unpacks itself into the temp folder each time it runs -->
+  <rule id="255014" level="0">
+    <if_sid>92217</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^c:\\{1,2}program files \(x86\)\\{1,2}ossec-agent\\{1,2}active-response\\{1,2}bin\\{1,2}remove-threat\.exe$</field>
+    <field name="win.eventdata.user" type="pcre2">(?i)^nt authority\\{1,2}system$</field>
+    <description>SeceoKnight malware removal tool unpacking itself: not suspicious</description>
+  </rule>
+
+  <!-- ── Tor Browser started (Sysmon event 1). Tor hides where traffic goes; companies usually forbid it. ── -->
+  <rule id="255020" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\{1,2}tor\.exe$|\\{1,2}tor browser\\{1,2}browser\\{1,2}firefox\.exe$</field>
+    <description>Tor Browser started on $(win.system.computer) by $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1090.003</id>
+    </mitre>
+    <group>sysmon_event1,tor,</group>
   </rule>
 
 </group>

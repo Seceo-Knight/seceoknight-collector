@@ -13,6 +13,8 @@ sudo bash /root/seceoknight-collector/addons/base-tuning/install-base-tuning.sh
 | Rule **100830** registry mtime-only change, level 1 | `seceoknight-tuning.xml` | Less noise from default rule 594 |
 | Rule **100961** svchost as a normal service, level 0 | `seceoknight-tuning.xml` | Sysmon false positive (rule 61618) |
 | Rule **255000** PowerShell started (Sysmon event 1), level 12 | `seceoknight-sysmon.xml` | See PowerShell use on every PC |
+| Rules **255010-255014**, level 0: PowerShell started by the SeceoKnight agent's own security checks, PowerShell's temporary DLLs in `SystemTemp` and its policy test files, Windows `sdbinst.exe` during updates, the SeceoKnight `remove-threat.exe` unpacking itself | `seceoknight-sysmon.xml` | Proven false positives of rules 255000, 92205, 92217, 92213, 92058 (about 100 a day per PC). Each checks program, user and path, so the same trick by anything else still alerts |
+| Rule **255020** Tor Browser started, level 10 | `seceoknight-sysmon.xml` | SOAR playbook *Suspicious program dropped or started* |
 | Every Windows agent sends the **Sysmon** and **Defender** logs | `/opt/seceoknight/etc/shared/default/agent.conf` | Central setting, nothing to add on each PC |
 | Rules **81606** (FortiGate login failed), **81626** (FortiGate admin login), **5712** and **5763** (SSH brute force) at level **12** | `seceoknight-levels.xml` | So the AI and the SOAR see them |
 | Owner `seceoknight` and mode 660 for every file in `etc/rules`, `etc/decoders`, `etc/lists` and the shared `agent.conf` | | Files made by hand as root are fixed too |
