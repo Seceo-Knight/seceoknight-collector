@@ -9,7 +9,7 @@
        Needs Sysmon (event 1, process creation) on the Windows endpoints. -->
   <rule id="100650" level="14">
     <if_group>sysmon_event1</if_group>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(vssadmin(\.exe)?["\s]+(delete\s+shadows|resize\s+shadowstorage)|shadowcopy\s+delete|win32_shadowcopy.*(delete|remove)|bcdedit(\.exe)?.*recoveryenabled\s+no|wbadmin(\.exe)?["\s]+delete\s+(catalog|systemstatebackup|backup))</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(vssadmin(\.exe)?[\\"\s]+(delete\s+shadows|resize\s+shadowstorage)|shadowcopy\s+delete|win32_shadowcopy.*(delete|remove)|bcdedit(\.exe)?.*recoveryenabled\s+no|wbadmin(\.exe)?[\\"\s]+delete\s+(catalog|systemstatebackup|backup))</field>
     <description>Ransomware behaviour: backups or recovery being deleted on $(win.system.computer)</description>
     <mitre>
       <id>T1490</id>
