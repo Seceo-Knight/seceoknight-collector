@@ -46,3 +46,17 @@ are used by the SeceoKnight add-ons).
 
 Undo: delete the three files above and run `systemctl restart seceoknight-manager`; for the version patch
 copy `utils.py.bak-seceoknight` back over `utils.py`.
+
+## Rule texts say SeceoKnight
+
+Some built-in rules still describe themselves with the open-source engine's name
+("New wazuh agent connected."). The installer adds `seceoknight-rule-texts`, which rewrites
+only the text inside `<description>` of the built-in rule files to SeceoKnight. Rule IDs,
+groups, decoders and matching are not touched. It runs at every manager start (systemd
+`ExecStartPre`), so the texts stay clean after a manager upgrade, and puts the original
+files back if the manager's rule check fails.
+
+```
+seceoknight-rule-texts --check     # how many texts would change
+seceoknight-rule-texts             # rewrite now (the next manager restart uses them)
+```

@@ -136,6 +136,17 @@ for d in "$RD" "$DIR/etc/decoders" "$DIR/etc/lists" "$DIR/etc/shared/default"; d
 done
 ok "Permissions: rule, decoder, list and agent.conf files owned by $OWNER, mode 660"
 
+# built-in rule texts say SeceoKnight, also after a manager upgrade (runs at every manager start)
+install -m 0755 "$HERE/seceoknight-rule-texts.sh" /usr/local/sbin/seceoknight-rule-texts
+mkdir -p "/etc/systemd/system/$SVC.service.d"
+cat > "/etc/systemd/system/$SVC.service.d/10-seceoknight-rule-texts.conf" <<UNIT
+[Service]
+ExecStartPre=-/usr/local/sbin/seceoknight-rule-texts
+UNIT
+systemctl daemon-reload
+/usr/local/sbin/seceoknight-rule-texts >/dev/null
+ok "Built-in rule texts show SeceoKnight (checked again at every manager start)"
+
 # check all rules with the manager before restarting
 ANALYSISD=$(ls "$DIR"/bin/*-analysisd 2>/dev/null | head -1 || true)
 if [[ -n "$ANALYSISD" ]] && ! "$ANALYSISD" -t >/tmp/sk-base-tuning-check.log 2>&1; then
